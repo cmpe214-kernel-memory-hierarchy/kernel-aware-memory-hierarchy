@@ -94,6 +94,63 @@ env -u LD_LIBRARY_PATH python3 ctcsim.py \
   --out results/04_kernel_reuse_capacity
 ```
 
+## 05_nonsequential_capacity.npz
+
+**Purpose:** Compare nonsequential access ordering with the sequential capacity test.
+
+- K1: 40,000 unique read addresses in a deterministic nonsequential order
+- K2: 40,000 unique read addresses in a separate deterministic nonsequential order
+- A fixed random seed is used, so the test is reproducible.
+
+Run:
+
+```bash
+env -u LD_LIBRARY_PATH python3 ctcsim.py \
+  --trace traces/05_nonsequential_capacity.npz \
+  --iters 2 \
+  --jobs 1 \
+  --out results/05_nonsequential_capacity
+```
+
+## 06_partial_kernel_overlap.npz
+
+**Purpose:** Test partial reuse and replacement across the K1/K2 kernel boundary.
+
+- K1: reads lines 0–39,999
+- K2: reuses lines 20,000–39,999 and introduces new lines 40,000–59,999
+- All accesses are reads and 128-byte aligned.
+
+Run:
+
+```bash
+env -u LD_LIBRARY_PATH python3 ctcsim.py \
+  --trace traces/06_partial_kernel_overlap.npz \
+  --iters 2 \
+  --jobs 1 \
+  --out results/06_partial_kernel_overlap
+```
+
+## 07_alternating_rw_capacity.npz
+
+**Purpose:** Test mixed read/write ordering and dirty-line tracking with a large working set.
+
+- K1: read, write, read, write, and so on
+- K2: write, read, write, read, and so on
+- 40,000 accesses per kernel
+- All addresses are 128-byte aligned.
+
+This test does not yet validate switching write-back cost.
+
+Run:
+
+```bash
+env -u LD_LIBRARY_PATH python3 ctcsim.py \
+  --trace traces/07_alternating_rw_capacity.npz \
+  --iters 2 \
+  --jobs 1 \
+  --out results/07_alternating_rw_capacity
+```
+
 ## Testing notes
 
 - Use `--jobs 1` while debugging so results are easier to inspect.

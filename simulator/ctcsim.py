@@ -18,7 +18,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WAYS = 16
-SIZES = (0, 1, 2, 4, 0, 1, 2, 4, 0, 1, 2, 4, 0, 1, 2, 4)
+SIZES = (0, 1, 2, 4)
 
 STAT_NAMES = ["l2_rd_hit", "l2_rd_miss", "l2_wr_hit", "l2_wr_miss",
               "ctc_hit", "ctc_miss", "dc_hit", "dc_miss", "wb_dc_hit", "wb_dc_miss",

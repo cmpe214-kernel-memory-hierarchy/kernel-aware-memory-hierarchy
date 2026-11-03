@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""test_sim.py -- run before trusting any result:  python3 test_sim.py"""
+import random
+import numpy as np
+from ctcsim import Sim, IX, NS, PARAM_NAMES
+from ref_model import RefSim
+
+LINE = 128
+
+def P(l2_sets=4, num_dc=16, ctc_sets=1, init_k=0, write_fetch=0, dirty_in_tag=1):
+    # l2_sets, line, dc_line, num_dc, row_lines, ctc_sets, tag_bytes, init_k, write_fetch, dirty_in_tag
+    return [l2_sets, LINE, 256, num_dc, 8, ctc_sets, 32, init_k, write_fetch, dirty_in_tag]
+
+def run(sim, ops):
+    """ops: list of ('R'|'W', line_number)"""
+    a = np.array([l * LINE for _, l in ops], dtype=np.uint64)
+    w = np.array([1 if t == 'W' else 0 for t, _ in ops], dtype=np.uint8)
+    sim.run(a, w)
+
+def st(sim, name):
+    return int(sim.stats()[IX[name]])
+
+fails = 0
+def check(name, got, want):
+    global fails
+    ok = got == want
+    fails += 0 if ok else 1
+    print("  %-52s got %-6s want %-6s %s" % (name, got, want, "ok" if ok else "FAIL"))
+
+print("Test A: k=0, read lines 0 and 1 (same 256B DRAM-cache line), then re-read 0")
+s = Sim(P(init_k=0)); run(s, [('R', 0), ('R', 1), ('R', 0)])
+check("tag probes (2 lookups x 32B)", st(s, "tag_probe"), 64)
+check("tag updates (k=0: written to DRAM)", st(s, "tag_update"), 32)
+check("DRAM data read (second line hits DC)", st(s, "dram_data_rd"), 128)
+check("DRAM data write (one 256B fill)", st(s, "dram_data_wr"), 256)
+check("SCM read", st(s, "scm_rd"), 256)
+check("L2 hits (re-read)", st(s, "l2_rd_hit"), 1)
+
+print("Test B: k=4, same reads -> second lookup is a CTC hit, no probe")
+s = Sim(P(init_k=4)); run(s, [('R', 0), ('R', 1)])
+check("tag probes", st(s, "tag_probe"), 32)
+check("CTC hits", st(s, "ctc_hit"), 1)
+check("tag updates (stay dirty in CTC)", st(s, "tag_update"), 0)
+
+print("Test C: dirty data ways flushed when k goes 0 -> 4")
+s = Sim(P(init_k=0)); run(s, [('W', 4 * i) for i in range(16)])   # fill all 16 ways of set 0, dirty
+check("no traffic yet (write-validate)", st(s, "dram_data_wr"), 0)
+s.set_k(4)
+check("switch data = 4 dirty lines x 128B", st(s, "switch_data"), 512)
+check("dirty lines flushed", st(s, "switch_dirty_lines"), 4)
+check("lines not in DRAM cache go to SCM", st(s, "switch_scm_wr"), 512)
+
+print("Test D: dirty CTC tag entry flushed when k goes 4 -> 0")
+s = Sim(P(init_k=4)); run(s, [('R', 0)])
+s.set_k(0)
+check("switch tag = 1 dirty entry x 32B", st(s, "switch_tag"), 32)
+
+print("Test E: L2 eviction of a dirty line goes through a tag lookup")
+s = Sim(P(init_k=0)); run(s, [('W', 4 * i) for i in range(17)])   # 17th evicts dirty line 0
+check("tag probe for the write-back", st(s, "tag_probe"), 32)
+check("write-around to SCM (DC miss)", st(s, "scm_wr"), 128)
+check("write-back DC misses", st(s, "wb_dc_miss"), 1)
+
+print("Test F: randomized cross-check, C++ core vs independent Python model")
+random.seed(7)
+n_cfg = 0
+for trial in range(40):
+    p = P(l2_sets=random.choice([2, 4, 8]), num_dc=random.choice([16, 32, 64]),
+          ctc_sets=random.choice([1, 2, 3]), init_k=random.choice([0, 1, 2, 4]),
+          write_fetch=random.choice([0, 1]), dirty_in_tag=random.choice([0, 1]))
+    a, b = Sim(p), RefSim(p)
+    span = random.choice([40, 120, 400])
+    for step in range(12):
+        if random.random() < 0.5:
+            nk = random.choice([0, 1, 2, 4, 7])
+            a.set_k(nk); b.set_k(nk)
+        n = random.randint(20, 300)
+        ops = [(random.choice('RRW'), random.randrange(span)) for _ in range(n)]
+        run(a, ops)
+        b.run([l * LINE for _, l in ops], [1 if t == 'W' else 0 for t, _ in ops])
+    sa, sb = list(a.stats()), b.st
+    if sa != sb or a.dirty_profile() != b.dirty_profile():
+        fails += 1
+        print("  MISMATCH in trial", trial, [(n_, x, y) for n_, x, y in zip(IX, sa, sb) if x != y])
+    n_cfg += 1
+print("  %d random configurations compared, all %d counters + dirty profiles" % (n_cfg, NS))
+
+print("\nRESULT:", "ALL TESTS PASSED" if fails == 0 else "%d FAILED" % fails)
+raise SystemExit(1 if fails else 0)

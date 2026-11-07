@@ -379,19 +379,44 @@ def main():
     bf_all = [r for r in rows if r["policy"] == "Best fixed"][0]
     for r in rows:
         for w in ("all", "steady"):
-            r["%s_vs_best_fixed_pct" % w] = 100.0 * (r["%s_dram_B" % w] - bf_all["%s_dram_B" % w]) / bf_all["%s_dram_B" % w]
+            denom = bf_all["%s_dram_B" % w]
+            r["%s_vs_best_fixed_pct" % w] = (
+                "N/A" if denom == 0 else
+                100.0 * (r["%s_dram_B" % w] - denom) / denom
+            )
 
     # ---- print ----
-    for w, title in (("all", "ALL %d iterations (ours includes the 4 trial iterations)" % a.iters),
-                     ("steady", "STEADY STATE: iterations %d-%d (trials excluded for every policy)" % (trial + 1, a.iters))):
+    steady_title = (
+        "STEADY STATE: no post-trial iterations"
+        if a.iters <= trial
+        else "STEADY STATE: iterations %d-%d (initial trials excluded)" %
+             (trial + 1, a.iters)
+    )
+
+    for w, title in (
+        ("all", "ALL %d iterations (ours includes the 4 trial iterations)" % a.iters),
+        ("steady", steady_title),
+    ):
         print("\n== %s ==" % title)
         print("%-22s %-5s %9s %9s %9s %9s %9s %9s %8s %8s" %
-              ("policy", "k1,k2", "DRAM MB", "data", "tagProbe", "tagUpd", "switch", "SCM MB", "vsBestFx", "time ms"))
+              ("policy", "k1,k2", "DRAM MB", "data", "tagProbe",
+               "tagUpd", "switch", "SCM MB", "vsBestFx", "time ms"))
+
         for r in rows:
-            print("%-22s %-5s %9.2f %9.2f %9.2f %9.2f %9.2f %9.2f %+7.2f%% %8.3f" %
-                  (r["policy"], r["k1_k2"], r[w + "_dram_B"] / MB, r[w + "_data_B"] / MB,
-                   r[w + "_tag_probe_B"] / MB, r[w + "_tag_update_B"] / MB, r[w + "_switch_B"] / MB,
-                   r[w + "_scm_B"] / MB, r[w + "_vs_best_fixed_pct"], r[w + "_proxy_ms"]))
+            pct = r[w + "_vs_best_fixed_pct"]
+            pct_text = "N/A" if pct == "N/A" else "%+.2f%%" % pct
+
+            print("%-22s %-5s %9.2f %9.2f %9.2f %9.2f %9.2f %9.2f %8s %8.3f" %
+                  (r["policy"],
+                   r["k1_k2"],
+                   r[w + "_dram_B"] / MB,
+                   r[w + "_data_B"] / MB,
+                   r[w + "_tag_probe_B"] / MB,
+                   r[w + "_tag_update_B"] / MB,
+                   r[w + "_switch_B"] / MB,
+                   r[w + "_scm_B"] / MB,
+                   pct_text,
+                   r[w + "_proxy_ms"]))
     print("\nOurs selected phase pairs (K1,K2) = %s" % (opicks,))
     print("Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21")
     for t in otables[-1][:5]:

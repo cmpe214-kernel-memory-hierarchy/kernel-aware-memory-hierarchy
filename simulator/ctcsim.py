@@ -231,49 +231,104 @@ def est_switch(profile, kfrom, kto, line_bytes, tag_bytes):
 
 
 def run_ours(warm, trace, n_iter, order=SIZES, sizes=SIZES, adapt_every=0):
-    """Adaptive policy: re-profile at the start of every adaptation phase.
+    """Adaptive policy with independent profiling trials.
 
-    Four iterations are used as the local trial window.  With adapt_every=0,
-    this is the original one-time selection.  With adapt_every=N, the policy
-    reselects after every N iterations, so later traffic phases can receive a
-    different (k1,k2) pair.
+    Each candidate CTC size is measured from the same cache-state snapshot
+    at the beginning of the phase. The separate state s replays the actual
+    exploration sequence so trial traffic and real switch costs remain in
+    the reported all-iteration results.
     """
     P = warm.params
-    line_bytes, tag_bytes = P[PARAM_NAMES.index("line")], P[PARAM_NAMES.index("tag_bytes")]
+    line_bytes = P[PARAM_NAMES.index("line")]
+    tag_bytes = P[PARAM_NAMES.index("tag_bytes")]
+
+    # Actual execution state.
     s = warm.clone()
+
     out = np.zeros((n_iter, 2, NS), dtype=np.int64)
     ks = np.zeros((n_iter, 2), dtype=np.int64)
+
     if adapt_every <= 0:
         adapt_every = n_iter
+
     picks, tables = [], []
+
     for phase_start in range(0, n_iter, adapt_every):
         phase_end = min(n_iter, phase_start + adapt_every)
-        T1, T2, prof1, prof2 = {}, {}, {}, {}
+
+        # All profiling candidates in this phase start here.
+        phase_base = s.clone()
+
+        T1, T2 = {}, {}
+        prof1, prof2 = {}, {}
+
         trial_count = min(len(order), phase_end - phase_start)
+
         for j, kk in enumerate(order[:trial_count]):
             it = phase_start + j
             kerns = trace.at(it)
-            out[it, 0] = run_kernel(s, kk, kerns[0]); prof1[kk] = s.dirty_profile()
-            out[it, 1] = run_kernel(s, kk, kerns[1]); prof2[kk] = s.dirty_profile()
+
+            # Independent profiling state for this candidate.
+            trial_state = phase_base.clone()
+
+            trial_k1 = run_kernel(trial_state, kk, kerns[0])
+            prof1[kk] = trial_state.dirty_profile()
+
+            trial_k2 = run_kernel(trial_state, kk, kerns[1])
+            prof2[kk] = trial_state.dirty_profile()
+
+            T1[kk] = dram_noswitch(trial_k1)
+            T2[kk] = dram_noswitch(trial_k2)
+
+            # Actual exploration sequence. This preserves the real
+            # trial traffic and switching costs in the output.
+            out[it, 0] = run_kernel(s, kk, kerns[0])
+            out[it, 1] = run_kernel(s, kk, kerns[1])
             ks[it] = (kk, kk)
-            T1[kk], T2[kk] = dram_noswitch(out[it, 0]), dram_noswitch(out[it, 1])
+
         if not T1:
             break
+
         table = []
         available = tuple(T1)
+
         for k1, k2 in itertools.product(available, available):
-            s12 = est_switch(prof1[k1], k1, k2, line_bytes, tag_bytes) if k1 != k2 else 0
-            s21 = est_switch(prof2[k2], k2, k1, line_bytes, tag_bytes) if k1 != k2 else 0
-            table.append((T1[k1] + T2[k2] + s12 + s21, k1 + k2, k1, k2, T1[k1], T2[k2], s12, s21))
+            s12 = (
+                est_switch(prof1[k1], k1, k2, line_bytes, tag_bytes)
+                if k1 != k2 else 0
+            )
+            s21 = (
+                est_switch(prof2[k2], k2, k1, line_bytes, tag_bytes)
+                if k1 != k2 else 0
+            )
+
+            table.append((
+                T1[k1] + T2[k2] + s12 + s21,
+                k1 + k2,
+                k1,
+                k2,
+                T1[k1],
+                T2[k2],
+                s12,
+                s21,
+            ))
+
         table.sort()
+
         best = table[0]
         k1, k2 = best[2], best[3]
-        picks.append((k1, k2)); tables.append(table)
+
+        picks.append((k1, k2))
+        tables.append(table)
+
+        # Run the selected pair for the remaining iterations in this phase.
         for it in range(phase_start + trial_count, phase_end):
             kerns = trace.at(it)
+
             out[it, 0] = run_kernel(s, k1, kerns[0])
             out[it, 1] = run_kernel(s, k2, kerns[1])
             ks[it] = (k1, k2)
+
     return out, ks, picks, tables
 
 

@@ -102,3 +102,19 @@ Observations:
 ## Current conclusion
 
 The simulator core passed the available hand-checked and randomized differential tests. Initial end-to-end static tests also ran successfully. However, the adaptive-policy selection and zero-baseline reporting still require correction or documentation before final benchmark experiments.
+
+## PageRank 40-Iteration Validation
+
+A graph-based PageRank memory trace was generated from the Web-Google graph. The simulator completed a 40-iteration forward run using one job.
+
+The steady-state results cover iterations 5–40.
+
+| Policy | Allocation | DRAM traffic |
+|---|---:|---:|
+| Best fixed | `(0,0)` | 24,793.44 MB |
+| Ours | `(0,1)` | 24,739.51 MB |
+| Oracle | `(0,4)` | 24,736.55 MB |
+
+The adaptive policy used 0.22% less DRAM traffic than the best fixed policy and was very close to the oracle result. The adaptive policy selected `(K1,K2) = (0,1)`.
+
+The full 50-iteration run was attempted but was terminated by the VM's memory protection. The 40-iteration run completed successfully, using approximately 10.7 GB of memory. A reverse-order check has not yet been run for this PageRank experiment.

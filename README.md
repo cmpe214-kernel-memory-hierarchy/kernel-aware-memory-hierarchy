@@ -55,6 +55,15 @@ The PageRank workload has been implemented and tested on the web-Google graph in
 
 The two traced iterations produced the same memory-record counts for each kernel. The raw trace still needs to be converted into the input format required by the cache/CTC simulator.
 
+## Additional workload status
+
+Model-based, simulator-ready traces and CUDA reference implementations are now available for:
+
+- **2-D Jacobi:** a regular five-point stencil followed by a residual reduction;
+- **CSR SpMV:** an irregular sparse matrix-vector multiply followed by a streaming vector update.
+
+See `workloads/jacobi/`, `workloads/spmv/`, and `docs/JACOBI_SPMV_WORKLOADS.md` for generation commands, modeling assumptions, validation, and initial simulator observations.
+
 ## Planned experiments
 
 The simulator experiments will compare:

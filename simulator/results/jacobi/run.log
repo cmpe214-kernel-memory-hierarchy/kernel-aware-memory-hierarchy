@@ -1,0 +1,44 @@
+footprint 4.5 MiB | L2 sets 2048 | DRAM-cache lines 6912 (1.7 MiB) | DRAM rows 864 | CTC sets/way 54
+trace: dynamic (12 iteration traces)
+accesses/iter: K1 127156, K2 39168
+
+== ALL 12 iterations (ours includes the 4 trial iterations) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0      104.72     79.01     18.55      7.15      0.00     78.74   +0.00%    0.601
+Fixed-1                1,1      121.01     97.23     16.79      6.98      0.00     91.66  +15.56%    0.697
+Fixed-2                2,2      129.89    108.78     14.79      6.31      0.00     98.66  +24.03%    0.749
+Fixed-4                4,4      133.94    118.44     10.79      4.72      0.00    104.19  +27.90%    0.780
+Best fixed             0,0      104.72     79.01     18.55      7.15      0.00     78.74   +0.00%    0.601
+Per-kernel oracle      0,0      104.72     79.01     18.55      7.15      0.00     78.74   +0.00%    0.601
+Ours                   0,0      110.34     85.93     17.41      6.83      0.17     83.18   +5.37%    0.634
+Ours (reverse trials)  1,0      113.95     90.52     16.56      6.78      0.09     86.88   +8.81%    0.658
+
+== STEADY STATE: iterations 5-12 (initial trials excluded) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0       71.30     53.77     12.66      4.87      0.00     53.81   +0.00%    0.410
+Fixed-1                1,1       82.18     66.13     11.33      4.72      0.00     62.24  +15.25%    0.473
+Fixed-2                2,2       87.75     73.65      9.88      4.22      0.00     66.53  +23.07%    0.506
+Fixed-4                4,4       89.51     79.29      7.11      3.11      0.00     69.65  +25.53%    0.522
+Best fixed             0,0       71.30     53.77     12.66      4.87      0.00     53.81   +0.00%    0.410
+Per-kernel oracle      0,0       71.30     53.77     12.66      4.87      0.00     53.81   +0.00%    0.410
+Ours                   0,0       70.99     53.66     12.49      4.83      0.01     52.78   -0.45%    0.406
+Ours (reverse trials)  1,0       73.50     57.15     11.60      4.67      0.08     56.65   +3.08%    0.426
+
+Ours selected phase pairs (K1,K2) = [(0, 0)]
+Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21
+  7300928  k1=0 k2=0  T1=1346560 T2=5954368 S12=0 S21=0
+  8098848  k1=2 k2=0  T1=1931456 T2=5954368 S12=32 S21=212992
+  8795488  k1=0 k2=1  T1=1346560 T2=7187648 S12=260736 S21=544
+  9157664  k1=2 k2=1  T1=1931456 T2=7187648 S12=32 S21=38528
+  9507872  k1=1 k2=0  T1=3455968 T2=5954368 S12=0 S21=97536
+Oracle picked (K1,K2) = (0, 0)
+Reverse-order phase picks = [(1, 0)] -> DIFFERENT (trial order bias!)
+
+Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
+  size   K1 MB    K2 MB
+  0      23.38     47.93
+  1      26.54     55.65
+  2      27.90     59.86
+  4      27.94     61.57
+
+Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in simulator/results/jacobi/

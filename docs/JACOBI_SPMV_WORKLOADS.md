@@ -40,7 +40,7 @@ One CUDA thread computes one matrix row. For every warp, the model emits row-off
 
 The second kernel performs `x = 0.1*x + 0.9*y`. It is intentionally streaming, providing a strong contrast with K1's sparse gathers and representing the type of vector operation used between SpMV calls in iterative solvers.
 
-## Validation and initial results
+## Model-generated trace validation and initial results
 
 Run generator and simulator compatibility tests with:
 
@@ -70,6 +70,71 @@ The different forward and reverse picks are a useful warning: even with independ
 
 The large oracle gap needs investigation before being treated as an architectural result. The current adaptive score combines isolated same-size kernel trials plus estimated switching write-backs. It does not fully reproduce how a cross-kernel allocation changes subsequent L2 contents. SpMV's `(0,2)` result indicates that this omitted state interaction can dominate the estimate.
 
-## CUDA validation status
+## RTX 5090 hardware-trace validation
 
-Both `.cu` files compile successfully with `nvcc -O2 -std=c++14`. The current development machine exposes the CUDA compiler but no CUDA-capable device, so runtime CUDA correctness still needs to be checked on Colab or another GPU system. Trace-generator tests and simulator runs do not require a GPU.
+Runtime validation was completed on an NVIDIA GeForce RTX 5090 using CUDA 12.8, driver 595.99.02, and the patched NVBit 1.8.1 tracer described in `tools/nvbit/README.md`. The CUDA programs were linked against the shared CUDA runtime because NVBit instruments dynamically loaded CUDA code:
+
+```bash
+nvcc -O2 -lineinfo -std=c++14 -cudart shared \
+  workloads/jacobi/jacobi2d.cu -o /tmp/jacobi2d
+
+nvcc -O2 -lineinfo -std=c++14 -cudart shared \
+  workloads/spmv/spmv_csr.cu -o /tmp/spmv_csr
+```
+
+The full 12-iteration traces were captured with inputs slightly larger than the simulator's 4-MiB L2:
+
+```bash
+export NVBIT_TOOL=/tmp/nvbit-1.8.1/tools/mem_trace/build/mem_trace.so
+
+LD_PRELOAD="$NVBIT_TOOL" /tmp/jacobi2d 768 12 \
+  > /tmp/jacobi_768x12_nvbit.log 2>&1
+
+LD_PRELOAD="$NVBIT_TOOL" /tmp/spmv_csr 32768 16 12 \
+  > /tmp/spmv_32768x16x12_nvbit.log 2>&1
+```
+
+The raw NVBit output was converted into dynamic per-iteration simulator traces:
+
+```bash
+python3 tools/nvbit/convert_nvbit_trace.py \
+  --input /tmp/jacobi_768x12_nvbit.log \
+  --out /tmp/jacobi_768x12_nvbit.npz \
+  --workload jacobi --expect-iterations 12
+
+python3 tools/nvbit/convert_nvbit_trace.py \
+  --input /tmp/spmv_32768x16x12_nvbit.log \
+  --out /tmp/spmv_32768x16x12_nvbit.npz \
+  --workload spmv --expect-iterations 12
+```
+
+Finally, the simulator was run with reverse-order checking. `--no-dedupe` is required because the converter has already coalesced each warp instruction into distinct 128-byte cache lines.
+
+```bash
+env -u LD_LIBRARY_PATH MPLCONFIGDIR=/tmp/cmpe214-matplotlib \
+  python3 simulator/ctcsim.py \
+  --trace /tmp/jacobi_768x12_nvbit.npz --iters 12 --jobs 1 \
+  --no-dedupe --reverse-check --out simulator/results/jacobi \
+  > simulator/results/jacobi/run.log 2>&1
+
+env -u LD_LIBRARY_PATH MPLCONFIGDIR=/tmp/cmpe214-matplotlib \
+  python3 simulator/ctcsim.py \
+  --trace /tmp/spmv_32768x16x12_nvbit.npz --iters 12 --jobs 1 \
+  --no-dedupe --reverse-check --out simulator/results/spmv \
+  > simulator/results/spmv/run.log 2>&1
+```
+
+Each committed result directory contains `summary.csv`, `summary.json`, `ours_iterations.csv`, `traffic.png`, and `run.log`.
+
+### Hardware-trace results
+
+The table reports modeled DRAM traffic over the steady-state window, iterations 5-12, relative to the best fixed policy. Negative percentages mean less traffic.
+
+| Workload | Best fixed | Oracle | Ours forward | Ours reverse |
+|---|---:|---:|---:|---:|
+| Jacobi 768x768 | `(0,0)` | `(0,0)`, 0.00% | `(0,0)`, -0.45% | `(1,0)`, +3.08% |
+| SpMV 32,768 x 16 | `(0,0)` | `(0,1)`, -19.87% | `(0,0)`, +1.16% | `(0,0)`, -0.02% |
+
+Jacobi's small forward improvement is not robust: reversing the trial order changes the selected allocation and makes it 3.08% worse than best fixed. SpMV's forward and reverse choices agree, but the current adaptive method is approximately tied with or slightly worse than best fixed. The SpMV oracle demonstrates that a substantially better allocation exists, but the current isolated-kernel scoring rule does not select it. These results therefore identify policy-selection work to do; they do not support a general claim that the adaptive method already beats the best fixed policy.
+
+The raw text traces are not committed because they total roughly 1.5 GiB and contain run-specific CUDA virtual addresses. The compact result artifacts and full reproduction procedure are committed instead. Additional trace properties and interpretation are recorded in `docs/NVBIT_VALIDATION.md`.

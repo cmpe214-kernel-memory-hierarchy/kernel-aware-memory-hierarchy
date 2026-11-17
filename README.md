@@ -62,7 +62,7 @@ Model-based, simulator-ready traces and CUDA reference implementations are now a
 - **2-D Jacobi:** a regular five-point stencil followed by a residual reduction;
 - **CSR SpMV:** an irregular sparse matrix-vector multiply followed by a streaming vector update.
 
-See `workloads/jacobi/`, `workloads/spmv/`, and `docs/JACOBI_SPMV_WORKLOADS.md` for generation commands, modeling assumptions, validation, and initial simulator observations.
+See `workloads/jacobi/`, `workloads/spmv/`, and `docs/JACOBI_SPMV_WORKLOADS.md` for generation commands, modeling assumptions, validation, and initial simulator observations. An RTX 5090 hardware-address tracing workflow is documented in `tools/nvbit/README.md`, with validated results in `docs/NVBIT_VALIDATION.md`.
 
 ## Planned experiments
 

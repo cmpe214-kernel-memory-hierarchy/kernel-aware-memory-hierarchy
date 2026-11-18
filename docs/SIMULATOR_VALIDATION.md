@@ -17,7 +17,7 @@ That branch was merged into `main`.
 The PageRank validation results were developed on:
 
 ```text
-amina/pagerank-40-results
+amina/pagerank-50-validation
 ```
 
 ## 1. Simulator Core Validation
@@ -143,128 +143,41 @@ The zero-baseline reporting issue and adaptive profiling trial-state issue were 
 
 The corrected adaptive policy produced consistent forward and reverse selections for the tested static workloads.
 
-The simulator is ready for additional workload experiments. The remaining limitation is the memory required for the full 50-iteration PageRank run on the current virtual machine.
+The simulator is ready for additional workload experiments. The initial 8-GB VM could not complete the full 50-iteration PageRank run. After increasing the VM to approximately 16 GB of RAM and 5 virtual CPUs, both the forward and reverse 50-iteration runs completed successfully.
 
-## 6. PageRank 40-Iteration Validation
+## PageRank 50-Iteration Validation
 
-A graph-based PageRank memory trace was generated from the Web-Google graph.
+A graph-based PageRank memory trace was generated from the Web-Google graph. The trace contains 50 dynamic iteration traces.
 
-The trace models the following kernels:
+The simulator completed both a 50-iteration forward run and a 50-iteration reverse-order validation using one job.
 
-- `dangling_kernel`;
-- `gather_kernel`;
-- `update_kernel`.
-
-The simulator completed a 40-iteration forward run using one job.
-
-The steady-state results cover iterations 5–40.
+The steady-state results cover iterations 5–50.
 
 | Policy | Allocation | DRAM traffic |
 |---|---:|---:|
-| Best fixed | `(0,0)` | 24,793.44 MB |
-| Ours | `(0,1)` | 24,739.51 MB |
-| Oracle | `(0,4)` | 24,736.55 MB |
+| Best fixed | `(0,0)` | 31,680.50 MB |
+| Ours | `(0,1)` | 31,611.61 MB |
+| Oracle | `(0,4)` | 31,607.81 MB |
 
-The adaptive policy used 0.22% less DRAM traffic than the best fixed policy and was very close to the oracle result.
+The adaptive policy selected `(K1,K2) = (0,1)`.
 
-The adaptive policy selected:
+Compared with the best fixed policy, Ours reduced steady-state DRAM traffic by approximately 0.22%. Ours was only 3.80 MB higher than the oracle, a difference of approximately 0.012%.
 
-```text
-(K1,K2) = (0,1)
-```
+The reverse-order run also selected `(K1,K2) = (0,1)`. Its steady-state DRAM traffic was 31,611.71 MB, only 0.10 MB different from the forward run.
 
-This indicates that K1 did not benefit from additional CTC allocation, while K2 benefited slightly from receiving one CTC way.
+This confirms that the adaptive policy selected the same configuration regardless of trial order for this PageRank workload.
 
-The full 50-iteration run was attempted but was terminated by the VM's memory protection. The 40-iteration forward run completed successfully, using approximately 10.7 GB of memory.
+The forward results are stored in:
 
-### Trimmed 40-Iteration Trace
+`simulator/results/pagerank_50_new_machine/`
 
-To reduce memory usage, the first 40 entries from the original PageRank trace were saved as:
+The reverse-order results are stored in:
 
-```text
-workloads/pagerank/pagerank_40.npz
-```
+`simulator/results/pagerank_50_reverse_new_machine/`
 
-The original 50-entry trace was not modified.
 
-The trimmed trace was created using:
 
-```python
-import numpy as np
 
-src = "workloads/pagerank/pagerank.npz"
-dst = "workloads/pagerank/pagerank_40.npz"
 
-z = np.load(src, allow_pickle=True)
-trimmed = {key: z[key][:40] for key in z.files}
-np.savez_compressed(dst, **trimmed)
-```
 
-The resulting file contains 40 entries for each kernel trace:
 
-```text
-k1_addr (40,)
-k1_wr (40,)
-k2_addr (40,)
-k2_wr (40,)
-```
-
-### PageRank Reverse-Order Check
-
-The reverse-order check using the trimmed 40-iteration trace completed successfully.
-
-The forward and reverse runs selected the same allocation:
-
-```text
-(K1,K2) = (0,1)
-```
-
-Forward DRAM traffic was:
-
-```text
-24,739.51 MB
-```
-
-Reverse DRAM traffic was:
-
-```text
-24,739.61 MB
-```
-
-The difference was only:
-
-```text
-0.10 MB
-```
-
-This confirms that the adaptive PageRank decision was not dependent on the trial order for the 40-iteration trace.
-
-### PageRank Forward Command
-
-```bash
-env -u LD_LIBRARY_PATH python3 simulator/ctcsim.py \
-  --trace workloads/pagerank/pagerank.npz \
-  --iters 40 \
-  --jobs 1 \
-  --out simulator/results/pagerank_40_forward
-```
-
-### PageRank Reverse-Check Command
-
-```bash
-env -u LD_LIBRARY_PATH python3 simulator/ctcsim.py \
-  --trace workloads/pagerank/pagerank_40.npz \
-  --iters 40 \
-  --jobs 1 \
-  --reverse-check \
-  --out simulator/results/pagerank_40_reverse_trimmed
-```
-
-The PageRank result files are stored in:
-
-```text
-simulator/results/pagerank_40_forward/
-simulator/results/pagerank_40_reverse_trimmed/
-```
-
-The 40-iteration PageRank results are simulator memory-traffic results. They do not measure numerical PageRank convergence.

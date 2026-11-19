@@ -18,7 +18,6 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_L2_WAYS = 16
-WAYS = DEFAULT_L2_WAYS
 SIZES = (0, 1, 2, 4)
 
 STAT_NAMES = ["l2_rd_hit", "l2_rd_miss", "l2_wr_hit", "l2_wr_miss",
@@ -65,6 +64,11 @@ def _lib():
 class Sim:
     def __init__(self, params, _handle=None):
         self.params = list(params)
+        ways = int(self.params[PARAM_NAMES.index("l2_ways")])
+        if ways <= max(SIZES):
+            raise ValueError(
+                f"l2_ways must be greater than the largest CTC allocation ({max(SIZES)})"
+            )
         L = _lib()
         if _handle is None:
             arr = (ctypes.c_longlong * len(self.params))(*self.params)
@@ -183,8 +187,10 @@ class Trace:
 def build_params(footprint, l2_bytes=4 << 20, l2_ways=DEFAULT_L2_WAYS,
                  line=128, dc_line=256, row_bytes=2048, tag_bytes=32,
                  dc_ratio=0.375, write_fetch=0, dirty_in_tag=1, init_k=4):
-    if l2_ways < max(SIZES):
-        raise ValueError(f"l2_ways must be at least {max(SIZES)}")
+    if l2_ways <= max(SIZES):
+        raise ValueError(
+            f"l2_ways must be greater than the largest CTC allocation ({max(SIZES)})"
+        )
     row_lines = row_bytes // dc_line
     num_dc = int(dc_ratio * footprint) // dc_line
     num_dc = max(row_lines, (num_dc // row_lines) * row_lines)
@@ -387,8 +393,10 @@ def main():
     ap.add_argument("--adapt-every", type=int, default=0,
                     help="re-profile Ours every N iterations; 0 keeps the original one-time selection")
     a = ap.parse_args()
-    if a.l2_ways < max(SIZES):
-        ap.error(f"--l2-ways must be at least {max(SIZES)}")
+    if a.l2_ways <= max(SIZES):
+        ap.error(
+            f"--l2-ways must be greater than the largest CTC allocation ({max(SIZES)})"
+        )
 
     os.makedirs(a.out, exist_ok=True)
     trace = Trace.load(a.trace, not a.no_dedupe)

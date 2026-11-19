@@ -13,7 +13,7 @@ The simulator compares fixed and adaptive cache-partitioning policies across wor
 
 ## Current Project Status
 
-The simulator core has been implemented and validated with hand-checked tests and randomized differential testing.
+The simulator core has been implemented and validated with hand-checked tests and randomized differential testing at 8, 16, and 32 L2 ways.
 
 The simulator currently supports:
 
@@ -64,6 +64,9 @@ BFS uses the Web-Google graph and stores one trace for each BFS level.
 ### Jacobi
 
 Jacobi uses a 2D stencil workload.
+
+These artifacts are supplied by the Jacobi/SpMV workload branch and become
+available after that work is merged with this simulator base.
 
 - Trace file: `workloads/jacobi/jacobi_768.npz`
 - Dynamic trace length: 12 iterations
@@ -118,6 +121,8 @@ For an 8 MiB L2 cache:
 | 32 | 2048 |
 
 Changing the associativity while keeping capacity fixed allows different cache organizations to be compared fairly.
+The associativity must be greater than four so the largest CTC allocation still
+leaves at least one L2 data way.
 
 ## PageRank Cache-Way Results
 

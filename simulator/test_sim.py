@@ -69,10 +69,14 @@ check("write-back DC misses", st(s, "wb_dc_miss"), 1)
 print("Test F: randomized cross-check, C++ core vs independent Python model")
 random.seed(7)
 n_cfg = 0
+ways_seen = set()
 for trial in range(40):
+    l2_ways = random.choice([8, 16, 32])
+    ways_seen.add(l2_ways)
     p = P(l2_sets=random.choice([2, 4, 8]), num_dc=random.choice([16, 32, 64]),
           ctc_sets=random.choice([1, 2, 3]), init_k=random.choice([0, 1, 2, 4]),
-          write_fetch=random.choice([0, 1]), dirty_in_tag=random.choice([0, 1]))
+          write_fetch=random.choice([0, 1]), dirty_in_tag=random.choice([0, 1]),
+          l2_ways=l2_ways)
     a, b = Sim(p), RefSim(p)
     span = random.choice([40, 120, 400])
     for step in range(12):
@@ -89,6 +93,15 @@ for trial in range(40):
         print("  MISMATCH in trial", trial, [(n_, x, y) for n_, x, y in zip(IX, sa, sb) if x != y])
     n_cfg += 1
 print("  %d random configurations compared, all %d counters + dirty profiles" % (n_cfg, NS))
+print("  associativities covered:", sorted(ways_seen))
+
+print("Test G: reject an L2 with no data ways at the largest CTC allocation")
+try:
+    Sim(P(l2_ways=4))
+    rejected = False
+except ValueError:
+    rejected = True
+check("four L2 ways rejected because k=4 leaves zero data ways", rejected, True)
 
 print("\nRESULT:", "ALL TESTS PASSED" if fails == 0 else "%d FAILED" % fails)
 raise SystemExit(1 if fails else 0)

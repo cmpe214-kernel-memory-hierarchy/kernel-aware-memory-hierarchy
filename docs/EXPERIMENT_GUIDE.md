@@ -5,7 +5,7 @@ This guide explains how to run the simulator workloads and save reproducible res
 ## Run from the Repository Root
 
 ```bash
-cd ~/Desktop/214/project/kernel-aware-memory-hierarchy
+cd /path/to/kernel-aware-memory-hierarchy
 ```
 
 ## Verify the Simulator
@@ -24,11 +24,17 @@ RESULT: ALL TESTS PASSED
 
 ## Available Workloads
 
-The required trace files are:
+This branch contains the PageRank and BFS traces:
 
 ```text
 workloads/pagerank/pagerank.npz
 workloads/bfs/bfs_web_google.npz
+```
+
+The Jacobi and SpMV commands below require the workload artifacts from the
+Jacobi/SpMV workload branch:
+
+```text
 workloads/jacobi/jacobi_768.npz
 workloads/spmv/spmv_32768.npz
 ```
@@ -37,13 +43,13 @@ workloads/spmv/spmv_32768.npz
 
 The simulator keeps the total L2 capacity fixed and allows the associativity to change.
 
-For an 8 MiB L2 cache:
+For the supported experiment sizes:
 
-| L2 ways | L2 sets |
-|---:|---:|
-| 8 | 8192 |
-| 16 | 4096 |
-| 32 | 2048 |
+| L2 ways | 4 MiB sets | 8 MiB sets |
+|---:|---:|---:|
+| 8 | 4096 | 8192 |
+| 16 | 2048 | 4096 |
+| 32 | 1024 | 2048 |
 
 The cache organization can be selected with:
 
@@ -52,6 +58,14 @@ The cache organization can be selected with:
 ```
 
 The default associativity is 16 ways.
+
+The associativity must be greater than four because the largest tested CTC
+allocation reserves four ways and at least one way must remain for data.
+
+Choose a cache capacity smaller than the workload's active footprint. The
+current Jacobi and SpMV traces occupy about 4.5 MiB, so an 8 MiB L2 holds their
+working sets after warm-up and produces zero steady-state traffic. Use a 4 MiB
+L2 for these traces, or generate workloads larger than 8 MiB for an 8 MiB study.
 
 ## PageRank Cache-Way Matrix
 
@@ -101,10 +115,10 @@ env -u LD_LIBRARY_PATH python3 simulator/ctcsim.py \
   --iters 12 \
   --jobs 1 \
   --reverse-check \
-  --l2-mb 8 \
+  --l2-mb 4 \
   --l2-ways 16 \
-  --out simulator/results/jacobi_12_8mb_16way \
-  > simulator/results/jacobi_12_8mb_16way.log 2>&1
+  --out simulator/results/jacobi_12_4mb_16way \
+  > simulator/results/jacobi_12_4mb_16way.log 2>&1
 ```
 
 ## Running SpMV
@@ -117,10 +131,10 @@ env -u LD_LIBRARY_PATH python3 simulator/ctcsim.py \
   --iters 50 \
   --jobs 1 \
   --reverse-check \
-  --l2-mb 8 \
+  --l2-mb 4 \
   --l2-ways 16 \
-  --out simulator/results/spmv_50_8mb_16way \
-  > simulator/results/spmv_50_8mb_16way.log 2>&1
+  --out simulator/results/spmv_50_4mb_16way \
+  > simulator/results/spmv_50_4mb_16way.log 2>&1
 ```
 
 ## Testing Different Associativities
@@ -144,9 +158,9 @@ Use a different output directory for every configuration.
 For example:
 
 ```text
-simulator/results/jacobi_12_8mb_8way/
-simulator/results/jacobi_12_8mb_16way/
-simulator/results/jacobi_12_8mb_32way/
+simulator/results/jacobi_12_4mb_8way/
+simulator/results/jacobi_12_4mb_16way/
+simulator/results/jacobi_12_4mb_32way/
 ```
 
 ## Generated Output

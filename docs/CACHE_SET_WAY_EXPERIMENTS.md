@@ -22,7 +22,9 @@ The tested configurations use:
 - one simulator job;
 - forward and reverse adaptive-policy checks.
 
-The simulator core tests passed after the change:
+The simulator core tests passed after the change. The randomized differential
+test now compares the C++ core with the independent Python reference model at
+8, 16, and 32 ways:
 
 ```text
 RESULT: ALL TESTS PASSED
@@ -91,6 +93,11 @@ Additional cache set/way experiments will be documented below:
 - SpMV;
 - CNN convolution.
 
+The current Jacobi and SpMV traces have approximately 4.5 MiB active
+footprints. They should use a 4 MiB L2 for meaningful steady-state comparisons.
+With an 8 MiB L2, both working sets fit after warm-up and the steady-state
+baseline becomes zero. An 8 MiB experiment requires larger traces.
+
 ## Reproducing the Experiments
 
 From the repository root:
@@ -147,9 +154,9 @@ env -u LD_LIBRARY_PATH python3 simulator/ctcsim.py \
   --iters 12 \
   --jobs 1 \
   --reverse-check \
-  --l2-mb 8 \
+  --l2-mb 4 \
   --l2-ways 16 \
-  --out simulator/results/jacobi_12_8mb_16way
+  --out simulator/results/jacobi_12_4mb_16way
 ```
 
 ### SpMV
@@ -160,9 +167,9 @@ env -u LD_LIBRARY_PATH python3 simulator/ctcsim.py \
   --iters 50 \
   --jobs 1 \
   --reverse-check \
-  --l2-mb 8 \
+  --l2-mb 4 \
   --l2-ways 16 \
-  --out simulator/results/spmv_50_8mb_16way
+  --out simulator/results/spmv_50_4mb_16way
 ```
 
 The simulator reports the best fixed policy, per-kernel oracle, adaptive policy, DRAM traffic, and forward/reverse trial selections.

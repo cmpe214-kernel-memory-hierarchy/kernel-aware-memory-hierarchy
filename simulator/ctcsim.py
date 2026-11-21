@@ -33,7 +33,7 @@ PARAM_NAMES = ["l2_sets", "l2_ways", "line", "dc_line", "num_dc", "row_lines", "
 # ----------------------------------------------------------------------------- library
 _LIB = None
 
-BUILD_RECIPE = "g++ -O2 -std=c++11 -shared -fPIC; clean env v2"
+BUILD_RECIPE = "g++ -O2 -std=c++11 -shared -fPIC; clean env v3"
 
 # Variables that make the system g++ build against, or embed a run path to, another
 # toolchain's libraries (e.g. a GCC 4.5.1 install exported in ~/.bashrc). LD_RUN_PATH in
@@ -56,23 +56,29 @@ def _lib():
         return _LIB
     so = os.path.join(HERE, "libctc.so")
     src = os.path.join(HERE, "ctc_core.cpp")
-    # Rebuild when the library is missing, older than the source, or was built from a
-    # different source (a prebuilt libctc.so copied or committed with a newer mtime).
+    # Rebuild unless the stamp file says this exact libctc.so was built from this exact
+    # source with this build recipe. Hashing the library itself catches a prebuilt or
+    # git-restored libctc.so that is newer than the source but was built from old code.
     import hashlib
     stamp = so + ".srchash"
+    sha = lambda b: hashlib.sha1(b).hexdigest()
     with open(src, "rb") as f:
-        # BUILD_RECIPE is part of the hash so a change in how the core is built also forces a rebuild
-        src_hash = hashlib.sha1(f.read() + BUILD_RECIPE.encode()).hexdigest()
-    built_from = open(stamp).read().strip() if os.path.exists(stamp) else None
-    if (not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src)
-            or built_from != src_hash):
+        src_hash = sha(f.read() + BUILD_RECIPE.encode())
+    so_hash = None
+    if os.path.exists(so):
+        with open(so, "rb") as f:
+            so_hash = sha(f.read())
+    recorded = open(stamp).read().split() if os.path.exists(stamp) else []
+    if recorded != [src_hash, str(so_hash)]:
         cxx = "/usr/bin/g++" if os.path.exists("/usr/bin/g++") else (shutil.which("g++") or "g++")
         tmp = "%s.%d.tmp" % (so, os.getpid())
         subprocess.check_call([cxx, "-O2", "-std=c++11", "-shared", "-fPIC", "-o", tmp, src],
                               env=_build_env())
         os.replace(tmp, so)               # atomic: parallel workers never load a half-written file
+        with open(so, "rb") as f:
+            so_hash = sha(f.read())
         with open(stamp, "w") as f:
-            f.write(src_hash + "\n")
+            f.write("%s %s\n" % (src_hash, so_hash))
     L = ctypes.CDLL(so)
     L.sim_new.restype = ctypes.c_void_p
     L.sim_new.argtypes = [ctypes.POINTER(ctypes.c_longlong)]
@@ -325,6 +331,36 @@ def make_warm(params, trace):
     return s
 
 
+def run_flush_control(warm, trace, k1, k2, n_iter, info=None):
+    """Control for a (k1,k2) pair: reproduce its L2 data-way flushes without its tag-cache benefit.
+
+    Both kernels run at base = min(k1,k2) CTC ways. Wherever the real pair grows the CTC
+    (base -> larger k before a kernel), the control switches to that k and straight back to
+    base, which flushes exactly the same data ways (dirty lines written back, charged to the
+    switch bucket) but leaves the extra CTC ways empty. If this control matches the pair's
+    traffic, the pair's gain comes from flushing L2 ways, not from caching more tags.
+    """
+    base = min(k1, k2)
+    s = warm.clone()
+    start = s.stats()
+    out = np.zeros((n_iter, 2, NS), dtype=np.int64)
+    for it in range(n_iter):
+        kerns = trace.at(it)
+        for j, (k_this, k_prev) in enumerate(((k1, k2), (k2, k1))):
+            before = s.stats()
+            if k_this > base and (it > 0 or j > 0) and k_prev < k_this:
+                s.set_k(k_this)          # flush the same data ways the real switch would
+            s.set_k(base)
+            s.run(*kerns[j])
+            d = s.stats() - before
+            check_accounting(d, s.params, "flush control k=%d" % base)
+            out[it, j] = d
+    check_conservation(s, start, out, "flush control %d,%d" % (k1, k2))
+    if info is not None:
+        info["end_flush"] = end_flush_delta(s)
+    return out
+
+
 def run_pair(warm, trace, k1, k2, n_iter, info=None):
     s = warm.clone()
     start = s.stats()
@@ -503,6 +539,11 @@ def main():
     ap.add_argument("--no-dedupe", action="store_true")
     ap.add_argument("--bw-gbps", type=float, default=320.0, help="bandwidth for the time proxy")
     ap.add_argument("--reverse-check", action="store_true", help="also run trials in reverse order")
+    ap.add_argument("--select-window", choices=("steady", "all"), default="steady",
+                    help="window used to pick Best fixed and the oracle (default: steady, the window "
+                         "the comparison is reported on; falls back to all when there is no steady window)")
+    ap.add_argument("--no-flush-control", action="store_true",
+                    help="skip the flush-only control run for the oracle pair")
     ap.add_argument("--final-flush", action="store_true",
                     help="charge an end-of-run flush of dirty L2 lines and CTC tags to the last iteration "
                          "(its size is always reported either way)")
@@ -565,11 +606,20 @@ def main():
     rows = []
     for s in SIZES:
         rows.append(row("Fixed-%d" % s, pairs[(s, s)], "%d,%d" % (s, s), flush[("pair", (s, s))]))
-    best_fixed_k = min(SIZES, key=lambda s: metrics(window(pairs[(s, s)], 0), a.bw_gbps)["dram_B"])
+    sel_start = trial if (a.select_window == "steady" and a.iters > trial) else 0
+    sel_name = "steady" if sel_start else "all"
+    best_fixed_k = min(SIZES, key=lambda s: metrics(window(pairs[(s, s)], sel_start), a.bw_gbps)["dram_B"])
     rows.append(row("Best fixed", pairs[(best_fixed_k, best_fixed_k)], "%d,%d" % (best_fixed_k, best_fixed_k),
                     flush[("pair", (best_fixed_k, best_fixed_k))]))
-    orc = min(pairs, key=lambda p: metrics(window(pairs[p], 0), a.bw_gbps)["dram_B"])
+    orc = min(pairs, key=lambda p: metrics(window(pairs[p], sel_start), a.bw_gbps)["dram_B"])
     rows.append(row("Per-kernel oracle", pairs[orc], "%d,%d" % orc, flush[("pair", orc)]))
+    if orc[0] != orc[1] and not a.no_flush_control:
+        trace_c = Trace.load(a.trace, not a.no_dedupe)
+        info_c = {}
+        carr = run_flush_control(make_warm(params, trace_c), trace_c, orc[0], orc[1], a.iters, info=info_c)
+        if a.final_flush:
+            carr[-1, 1] += info_c["end_flush"]
+        rows.append(row("Flush-only control", carr, "%d*" % min(orc), info_c["end_flush"]))
     (order, (oarr, oks, opicks, otables)) = ours[0]
     pick_desc = ";".join("%d,%d" % p for p in opicks)
     rows.append(row("Ours", oarr, pick_desc, flush[("ours", order)]))
@@ -632,7 +682,10 @@ def main():
     print("Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21")
     for t in otables[-1][:5]:
         print("  %d  k1=%d k2=%d  T1=%d T2=%d S12=%d S21=%d" % (t[0], t[2], t[3], t[4], t[5], t[6], t[7]))
-    print("Oracle picked (K1,K2) = %s" % (orc,))
+    print("Oracle picked (K1,K2) = %s; Best fixed and oracle selected on the %s window" % (orc, sel_name))
+    if any(r["policy"] == "Flush-only control" for r in rows):
+        print("Flush-only control: both kernels at k=%d, with the oracle pair's data-way flushes but no extra"
+              " tag-cache ways" % min(orc))
     if a.reverse_check:
         print("Reverse-order phase picks = %s -> %s" % (rpicks, "SAME as forward" if rpicks == opicks else "DIFFERENT (trial order bias!)"))
     print("\nPer-kernel DRAM traffic by fixed CTC size, steady state (MB):")
@@ -657,7 +710,7 @@ def main():
         json.dump({"params": P, "footprint_B": fp, "trace_dynamic": trace.dynamic,
                    "adapt_every": a.adapt_every, "final_flush": a.final_flush,
                    "accounting_checks": "passed", "ours_picks": opicks, "oracle_pick": orc,
-                   "best_fixed": best_fixed_k, "rows": rows}, f, indent=1)
+                   "best_fixed": best_fixed_k, "select_window": sel_name, "rows": rows}, f, indent=1)
     try:
         import matplotlib; matplotlib.use("Agg")
         import matplotlib.pyplot as plt

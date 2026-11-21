@@ -1,0 +1,57 @@
+footprint 5.5 MiB | L2 2048 sets x 16 ways | DRAM-cache lines 8400 (2.1 MiB) | DRAM rows 1050 | CTC sets/way 66
+trace: static (1 iteration traces)
+accesses/iter: K1 1256416, K2 3840
+
+== ALL 12 iterations (ours includes the 4 trial iterations) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0      117.28     93.60     15.87      7.80      0.01     63.48  +22.33%    0.592
+Fixed-1                1,1       95.90     93.90      1.01      0.99      0.01     64.08   +0.04%    0.524
+Fixed-2                2,2       95.87     93.90      0.99      0.97      0.00     64.08   +0.00%    0.524
+Fixed-4                4,4       96.15     94.20      0.98      0.97      0.00     64.48   +0.30%    0.526
+Best fixed             2,2       95.87     93.90      0.99      0.97      0.00     64.08   +0.00%    0.524
+Per-kernel oracle      2,2       95.87     93.90      0.99      0.97      0.00     64.08   +0.00%    0.524
+Ours                   2,2       97.71     93.90      2.23      1.53      0.05     64.06   +1.92%    0.530
+Ours (reverse trials)  2,2       97.70     93.90      2.23      1.54      0.02     64.06   +1.91%    0.530
+
+== STEADY STATE: iterations 5-12 (initial trials excluded) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0       78.18     62.40     10.58      5.20      0.00     42.32  +22.33%    0.395
+Fixed-1                1,1       63.93     62.60      0.67      0.66      0.00     42.72   +0.03%    0.349
+Fixed-2                2,2       63.91     62.60      0.66      0.65      0.00     42.72   +0.00%    0.349
+Fixed-4                4,4       64.10     62.80      0.65      0.65      0.00     42.99   +0.30%    0.351
+Best fixed             2,2       63.91     62.60      0.66      0.65      0.00     42.72   +0.00%    0.349
+Per-kernel oracle      2,2       63.91     62.60      0.66      0.65      0.00     42.72   +0.00%    0.349
+Ours                   2,2       63.91     62.60      0.66      0.65      0.00     42.72   +0.01%    0.349
+Ours (reverse trials)  2,2       63.92     62.60      0.66      0.64      0.02     42.72   +0.02%    0.349
+
+== END-OF-RUN FLUSH (dirty L2 lines + dirty CTC tags still resident after the last iteration) ==
+NOT included in the totals above; use --final-flush to charge it
+policy                   DRAM MB    SCM MB   % of all
+Fixed-0                     0.07      0.27    0.057%
+Fixed-1                     0.01      0.25    0.006%
+Fixed-2                     0.01      0.25    0.008%
+Fixed-4                     0.01      0.24    0.012%
+Best fixed                  0.01      0.25    0.008%
+Per-kernel oracle           0.01      0.25    0.008%
+Ours                        0.01      0.25    0.008%
+Ours (reverse trials)       0.01      0.25    0.008%
+Accounting checks: PASSED on every kernel run, every policy (counter identities + conservation)
+
+Ours selected phase pairs (K1,K2) = [(2, 2)]
+Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21
+  8376864  k1=2 k2=2  T1=8280608 T2=96256 S12=0 S21=0
+  8379744  k1=1 k2=1  T1=8283488 T2=96256 S12=0 S21=0
+  8387872  k1=2 k2=0  T1=8280608 T2=85920 S12=3936 S21=17408
+  8388640  k1=1 k2=0  T1=8283488 T2=85920 S12=1824 S21=17408
+  8396384  k1=2 k2=1  T1=8280608 T2=96256 S12=1984 S21=17536
+Oracle picked (K1,K2) = (2, 2); Best fixed and oracle selected on the steady window
+Reverse-order phase picks = [(2, 2)] -> SAME as forward
+
+Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
+  size   K1 MB    K2 MB
+  0      77.53      0.66
+  1      63.20      0.73
+  2      63.18      0.73
+  4      63.16      0.94
+
+Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in simulator/results/robustness/spmv_size/rows_40960/

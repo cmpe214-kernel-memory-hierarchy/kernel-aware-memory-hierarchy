@@ -1,0 +1,58 @@
+$ python3 simulator/ctcsim.py --trace workloads/jacobi/jacobi_768.npz --iters 12 --jobs 2 --reverse-check --out simulator/results/robustness/jacobi/L2-2MiB --l2-mb 2
+footprint 4.5 MiB | L2 1024 sets x 16 ways | DRAM-cache lines 6912 (1.7 MiB) | DRAM rows 864 | CTC sets/way 54
+trace: dynamic (12 iteration traces)
+accesses/iter: K1 108772, K2 39168
+
+== ALL 12 iterations (ours includes the 4 trial iterations) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0      154.40    118.12     26.98      9.28      0.01    101.18  +27.79%    0.837
+Fixed-1                1,1      123.34    118.12      3.74      1.46      0.00    101.18   +2.08%    0.736
+Fixed-2                2,2      120.98    118.12      1.69      1.16      0.00    101.18   +0.13%    0.728
+Fixed-4                4,4      120.82    118.12      1.53      1.16      0.00    101.18   +0.00%    0.727
+Best fixed             4,4      120.82    118.12      1.53      1.16      0.00    101.18   +0.00%    0.727
+Per-kernel oracle      4,4      120.82    118.12      1.53      1.16      0.00    101.18   +0.00%    0.727
+Ours                   2,1      123.76    118.12      3.80      1.82      0.02    101.18   +2.44%    0.737
+Ours (reverse trials)  4,2      124.04    118.12      4.02      1.86      0.03    101.18   +2.66%    0.738
+
+== STEADY STATE: iterations 5-12 (initial trials excluded) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0      102.93     78.75     17.99      6.19      0.00     67.45  +27.79%    0.558
+Fixed-1                1,1       82.22     78.75      2.50      0.97      0.00     67.45   +2.08%    0.490
+Fixed-2                2,2       80.65     78.75      1.13      0.77      0.00     67.45   +0.13%    0.485
+Fixed-4                4,4       80.54     78.75      1.02      0.77      0.00     67.45   +0.00%    0.485
+Best fixed             4,4       80.54     78.75      1.02      0.77      0.00     67.45   +0.00%    0.485
+Per-kernel oracle      4,4       80.54     78.75      1.02      0.77      0.00     67.45   +0.00%    0.485
+Ours                   2,1       80.65     78.75      1.13      0.77      0.01     67.45   +0.14%    0.485
+Ours (reverse trials)  4,2       80.55     78.75      1.03      0.75      0.02     67.45   +0.01%    0.485
+
+== END-OF-RUN FLUSH (dirty L2 lines + dirty CTC tags still resident after the last iteration) ==
+NOT included in the totals above; use --final-flush to charge it
+policy                   DRAM MB    SCM MB   % of all
+Fixed-0                     0.00      0.00    0.000%
+Fixed-1                     0.00      0.00    0.001%
+Fixed-2                     0.00      0.00    0.003%
+Fixed-4                     0.01      0.00    0.005%
+Best fixed                  0.01      0.00    0.005%
+Per-kernel oracle           0.01      0.00    0.005%
+Ours                        0.00      0.00    0.001%
+Ours (reverse trials)       0.00      0.00    0.003%
+Accounting checks: PASSED on every kernel run, every policy (counter identities + conservation)
+
+Ours selected phase pairs (K1,K2) = [(2, 1)]
+Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21
+  10268960  k1=2 k2=1  T1=3332832 T2=6935200 S12=928 S21=0
+  10394336  k1=2 k2=4  T1=3332832 T2=6930048 S12=128000 S21=3456
+  10570720  k1=4 k2=4  T1=3640672 T2=6930048 S12=0 S21=0
+  10570912  k1=2 k2=2  T1=3332832 T2=7238080 S12=0 S21=0
+  10570976  k1=1 k2=1  T1=3635776 T2=6935200 S12=0 S21=0
+Oracle picked (K1,K2) = (4, 4); Best fixed and oracle selected on the steady window
+Reverse-order phase picks = [(4, 2)] -> DIFFERENT (trial order bias!)
+
+Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
+  size   K1 MB    K2 MB
+  0      34.84     68.09
+  1      28.15     54.07
+  2      26.59     54.06
+  4      26.51     54.04
+
+Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in simulator/results/robustness/jacobi/L2-2MiB/

@@ -46,6 +46,8 @@ Document:
 - Randomized differential testing
 - Zero-baseline reporting fix
 - Independent adaptive profiling-state fix
+- Accounting checks on every run, end-of-run flush, exact L2 match with pycachesim (`docs/SIMULATOR_VALIDATION.md` section 6)
+- Flush-only control and robustness sweeps (`docs/ROBUSTNESS_AND_CONTROLS.md`)
 - Test results
 
 ## 7. Workloads
@@ -102,6 +104,9 @@ Add the Jacobi results and discuss forward/reverse trial selection.
 ## 12. SpMV Results
 
 Add the SpMV results and discuss the best fixed, adaptive, and oracle policies.
+
+Report the oracle's large gain together with the flush-only control and the input-size sweep: the gain appears only
+when the footprint is just above the L2 capacity and is reproduced by flushing L2 ways without any tag-cache benefit.
 
 ## 13. Cache Set and Way Analysis
 

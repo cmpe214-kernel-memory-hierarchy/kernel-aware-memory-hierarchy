@@ -1,0 +1,9 @@
+policy,k1_k2,all_dram_B,all_data_B,all_tag_probe_B,all_tag_update_B,all_switch_B,all_scm_B,all_ctc_hit_rate,all_proxy_ms,steady_dram_B,steady_data_B,steady_tag_probe_B,steady_tag_update_B,steady_switch_B,steady_scm_B,steady_ctc_hit_rate,steady_proxy_ms,end_flush_dram_B,end_flush_scm_B,end_flush_included,all_vs_best_fixed_pct,steady_vs_best_fixed_pct
+Fixed-0,"0,0",3456,0,0,0,3456,0,0.0,1.08e-05,0,0,0,0,0,0,0.0,0.0,32768,131072,0,0.0,N/A
+Fixed-1,"1,1",2592,0,0,0,2592,0,0.0,8.1e-06,0,0,0,0,0,0,0.0,0.0,2912,131072,0,-25.0,N/A
+Fixed-2,"2,2",1728,0,0,0,1728,0,0.0,5.4e-06,0,0,0,0,0,0,0.0,0.0,3776,131072,0,-50.0,N/A
+Fixed-4,"4,4",0,0,0,0,0,0,0.0,0.0,0,0,0,0,0,0,0.0,0.0,5504,131072,0,-100.0,N/A
+Best fixed,"0,0",3456,0,0,0,3456,0,0.0,1.08e-05,0,0,0,0,0,0,0.0,0.0,32768,131072,0,0.0,N/A
+Per-kernel oracle,"0,0",3456,0,0,0,3456,0,0.0,1.08e-05,0,0,0,0,0,0,0.0,0.0,32768,131072,0,0.0,N/A
+Ours,"0,0",3456,0,0,0,3456,0,0.0,1.08e-05,0,0,0,0,0,0,0.0,0.0,32768,131072,0,0.0,N/A
+Ours (reverse trials),"0,0",3456,0,0,0,3456,0,0.0,1.08e-05,0,0,0,0,0,0,0.0,0.0,32768,131072,0,0.0,N/A

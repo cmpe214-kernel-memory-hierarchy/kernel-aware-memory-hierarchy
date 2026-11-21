@@ -172,5 +172,22 @@ if Cache is not None:
         agree += ours_ == theirs_
     check("60 random caches: hits, misses, dirty evictions, flush", agree, 60)
 
+print("Test K: flush-only control equals the plain pair when k1 == k2, and flushes data ways when k grows")
+from ctcsim import Trace, make_warm, run_pair, run_flush_control
+random.seed(17)
+mk = lambda n: (np.array([random.randrange(300) * LINE for _ in range(n)], np.uint64),
+                np.array([random.random() < 0.3 for _ in range(n)], np.uint8))
+k1a, k1w = mk(500); k2a, k2w = mk(200)
+tr = Trace(k1a, k1w, k2a, k2w, do_dedupe=False)
+p = P(l2_sets=4, num_dc=32, ctc_sets=2, init_k=4, l2_ways=16)
+for k in (0, 1, 2, 4):
+    w = make_warm(p, tr)
+    same = np.array_equal(run_pair(w, tr, k, k, 6), run_flush_control(w, tr, k, k, 6))
+    check("control(%d,%d) == pair(%d,%d)" % (k, k, k, k), same, True)
+w = make_warm(p, tr)
+ctrl = run_flush_control(w, tr, 0, 2, 6)
+check("control(0,2): dirty data lines flushed on k growth", bool(ctrl[1:, 1, IX["switch_dirty_lines"]].sum() > 0), True)
+check("control(0,2): no CTC hits (CTC stays at 0 ways)", int(ctrl[:, :, IX["ctc_hit"]].sum()), 0)
+
 print("\nRESULT:", "ALL TESTS PASSED" if fails == 0 else "%d FAILED" % fails)
 raise SystemExit(1 if fails else 0)

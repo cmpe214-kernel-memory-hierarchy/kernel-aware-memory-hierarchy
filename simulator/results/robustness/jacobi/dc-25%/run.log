@@ -13,6 +13,8 @@ Best fixed             4,4      150.61    148.50      1.27      0.84      0.00  
 Per-kernel oracle      4,4      150.61    148.50      1.27      0.84      0.00    161.93   +0.00%    1.024
 Ours                   4,4      154.12    148.44      3.49      2.19      0.00    161.86   +2.33%    1.035
 Ours (reverse trials)  4,4      154.06    148.40      3.48      2.18      0.00    161.82   +2.29%    1.035
+Ours-SW                4,4      150.61    148.50      1.27      0.84      0.00    161.93   +0.00%    1.024
+Ours-SW (reverse)      4,4      150.61    148.50      1.27      0.84      0.00    161.93   +0.00%    1.024
 
 == STEADY STATE: iterations 5-12 (initial trials excluded) ==
 policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
@@ -24,6 +26,8 @@ Best fixed             4,4      100.41     99.00      0.84      0.56      0.00  
 Per-kernel oracle      4,4      100.41     99.00      0.84      0.56      0.00    107.95   +0.00%    0.683
 Ours                   4,4      100.41     99.00      0.84      0.56      0.00    107.95   +0.00%    0.683
 Ours (reverse trials)  4,4      100.40     99.00      0.84      0.56      0.00    107.95   -0.00%    0.683
+Ours-SW                4,4      100.41     99.00      0.84      0.56      0.00    107.95   +0.00%    0.683
+Ours-SW (reverse)      4,4      100.41     99.00      0.84      0.56      0.00    107.95   +0.00%    0.683
 
 == END-OF-RUN FLUSH (dirty L2 lines + dirty CTC tags still resident after the last iteration) ==
 NOT included in the totals above; use --final-flush to charge it
@@ -36,6 +40,8 @@ Best fixed                  0.00      0.00    0.003%
 Per-kernel oracle           0.00      0.00    0.003%
 Ours                        0.00      0.00    0.003%
 Ours (reverse trials)       0.00      0.00    0.003%
+Ours-SW                     0.00      0.00    0.003%
+Ours-SW (reverse)           0.00      0.00    0.003%
 Accounting checks: PASSED on every kernel run, every policy (counter identities + conservation)
 
 Ours selected phase pairs (K1,K2) = [(4, 4)]
@@ -47,6 +53,7 @@ Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21
   13168544  k1=4 k2=1  T1=3627264 T2=9539200 S12=2080 S21=0
 Oracle picked (K1,K2) = (4, 4); Best fixed and oracle selected on the steady window
 Reverse-order phase picks = [(4, 4)] -> SAME as forward
+Ours-SW picks = [(4, 4)]; reverse = [(4, 4)] -> SAME
 
 Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
   size   K1 MB    K2 MB

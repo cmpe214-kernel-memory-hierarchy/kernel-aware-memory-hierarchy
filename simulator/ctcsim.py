@@ -492,6 +492,158 @@ def run_ours(warm, trace, n_iter, order=SIZES, sizes=SIZES, adapt_every=0, info=
     return out, ks, picks, tables
 
 
+def _score_table(T1, T2, prof1, prof2, sizes, line_bytes, tag_bytes):
+    """Score every (k1,k2): steady per-iteration cost = T1(k1) + T2(k2) + both kernel-boundary switches."""
+    table = []
+    for k1, k2 in itertools.product(sizes, sizes):
+        s12 = est_switch(prof1[k1], k1, k2, line_bytes, tag_bytes) if k1 != k2 else 0
+        s21 = est_switch(prof2[k2], k2, k1, line_bytes, tag_bytes) if k1 != k2 else 0
+        table.append((T1[k1] + T2[k2] + s12 + s21, k1 + k2, k1, k2, T1[k1], T2[k2], s12, s21))
+    table.sort()
+    return table
+
+
+def run_ours_v2(warm, trace, n_iter, mode="sw", order=SIZES, adapt_every=0, profile_iters=1,
+                switch_margin=0.0, profile_max=8, info=None):
+    """Improved adaptive policy. Two variants, both with a switch-cost threshold.
+
+    mode="sw"  (same-window): every candidate size is evaluated on the SAME profiling
+        iterations, each from the same cache-state snapshot, as shadow runs that do not
+        disturb the real execution. The real cache keeps running the incumbent pair
+        during profiling. Candidates therefore see identical traffic, and the decision
+        cannot depend on trial order. The shadow runs are an idealised, zero-cost
+        counterfactual (a full-cache analogue of set dueling); this is an upper bound
+        on what profiling-based selection can achieve.
+
+    mode="norm" (sequential, normalised): realistic exploration like the original
+        policy - candidate j really runs on iteration phase_start+j - but each
+        candidate's traffic is divided by that iteration's access count before scoring,
+        so a candidate is not rewarded for drawing a light iteration (e.g. a tiny BFS
+        level). Profiling traffic is real and counted.
+
+    Switch-cost threshold (both modes): at a phase boundary the policy keeps the
+    incumbent pair unless the estimated saving over the rest of the phase exceeds the
+    one-time cost of switching to the new pair, plus switch_margin x incumbent cost.
+    """
+    P = warm.params
+    line_bytes = P[PARAM_NAMES.index("line")]
+    tag_bytes = P[PARAM_NAMES.index("tag_bytes")]
+    sizes = tuple(order)
+
+    s = warm.clone()
+    start = s.stats()
+    out = np.zeros((n_iter, 2, NS), dtype=np.int64)
+    ks = np.zeros((n_iter, 2), dtype=np.int64)
+    if adapt_every <= 0:
+        adapt_every = n_iter
+
+    k0 = int(P[PARAM_NAMES.index("init_k")])
+    incumbent = (k0, k0)               # the warm-up setting until the first decision
+    picks, tables, decisions, windows = [], [], [], []
+
+    def run_iter(it, k1, k2):
+        kerns = trace.at(it)
+        out[it, 0] = run_kernel(s, k1, kerns[0])
+        out[it, 1] = run_kernel(s, k2, kerns[1])
+        ks[it] = (k1, k2)
+
+    for phase_start in range(0, n_iter, adapt_every):
+        phase_end = min(n_iter, phase_start + adapt_every)
+        phase_base = s.clone()
+        T1, T2, prof1, prof2 = {}, {}, {}, {}
+
+        if mode == "sw":
+            # Evaluate every candidate on the same iterations. Start with profile_iters
+            # iterations and extend one iteration at a time, up to profile_max, until the
+            # window is informative: candidates' costs differ AND the window issued at
+            # least as many accesses as the L2 has lines (so eviction behaviour is
+            # exercised; small BFS levels are not). The real cache runs the incumbent meanwhile.
+            limit = min(profile_max, phase_end - phase_start)
+            # a window smaller than the L2 itself cannot show how a size behaves under eviction
+            min_accesses = int(P[PARAM_NAMES.index("l2_sets")] * P[PARAM_NAMES.index("l2_ways")])
+            n_prof = min(profile_iters, limit)
+            shadows = {kk: phase_base.clone() for kk in sizes}
+            tot1 = {kk: 0 for kk in sizes}
+            tot2 = {kk: 0 for kk in sizes}
+            done = 0
+            while True:
+                for it in range(phase_start + done, phase_start + n_prof):
+                    kerns = trace.at(it)
+                    for kk in sizes:
+                        t = shadows[kk]
+                        tot1[kk] += dram_noswitch(run_kernel(t, kk, kerns[0]))
+                        prof1[kk] = t.dirty_profile()
+                        tot2[kk] += dram_noswitch(run_kernel(t, kk, kerns[1]))
+                        prof2[kk] = t.dirty_profile()
+                done = n_prof
+                costs = {tot1[kk] + tot2[kk] for kk in sizes}
+                seen = sum(len(trace.at(i)[0][0]) + len(trace.at(i)[1][0])
+                           for i in range(phase_start, phase_start + n_prof))
+                informative = len(costs) > 1 and seen >= min_accesses
+                if informative or n_prof >= limit:
+                    break
+                n_prof += 1
+            for kk in sizes:
+                T1[kk], T2[kk] = tot1[kk] / n_prof, tot2[kk] / n_prof
+            for it in range(phase_start, phase_start + n_prof):   # real execution: incumbent
+                run_iter(it, *incumbent)
+            next_it = phase_start + n_prof
+        elif mode == "norm":
+            n_prof = min(len(sizes), phase_end - phase_start)
+            for j, kk in enumerate(sizes[:n_prof]):
+                it = phase_start + j
+                kerns = trace.at(it)
+                t = phase_base.clone()
+                d1 = run_kernel(t, kk, kerns[0]); prof1[kk] = t.dirty_profile()
+                d2 = run_kernel(t, kk, kerns[1]); prof2[kk] = t.dirty_profile()
+                n1, n2 = max(1, len(kerns[0][0])), max(1, len(kerns[1][0]))
+                T1[kk] = dram_noswitch(d1) / n1            # bytes per access
+                T2[kk] = dram_noswitch(d2) / n2
+                run_iter(it, kk, kk)                       # real exploration, real cost
+            # scale back to bytes per iteration using the first profiling iteration's size
+            ref = trace.at(phase_start)
+            n1r, n2r = max(1, len(ref[0][0])), max(1, len(ref[1][0]))
+            for kk in T1:
+                T1[kk] *= n1r
+                T2[kk] *= n2r
+            next_it = phase_start + n_prof
+        else:
+            raise ValueError("unknown mode %r" % mode)
+
+        if not T1:
+            break
+        avail = tuple(T1)
+        table = _score_table(T1, T2, prof1, prof2, avail, line_bytes, tag_bytes)
+        best = (table[0][2], table[0][3])
+
+        # switch-cost threshold against the incumbent
+        chosen, reason = best, "best"
+        if best != incumbent and incumbent[0] in avail and incumbent[1] in avail:
+            inc_cost = [r[0] for r in table if (r[2], r[3]) == incumbent][0]
+            remaining = max(1, phase_end - next_it)
+            saving = (inc_cost - table[0][0]) * remaining
+            prof_now = s.dirty_profile()
+            k_now = s.k
+            transition = est_switch(prof_now, k_now, best[0], line_bytes, tag_bytes)
+            if saving <= transition + switch_margin * inc_cost * remaining:
+                chosen, reason = incumbent, "kept: saving %.0f B <= switch %.0f B + margin" % (saving, transition)
+        incumbent = chosen
+        windows.append((phase_start, next_it))
+        picks.append(chosen)
+        tables.append(table)
+        decisions.append(reason)
+
+        for it in range(next_it, phase_end):
+            run_iter(it, *chosen)
+
+    check_conservation(s, start, out, "ours-%s order=%s" % (mode, sizes))
+    if info is not None:
+        info["end_flush"] = end_flush_delta(s)
+        info["decisions"] = decisions
+        info["windows"] = windows
+    return out, ks, picks, tables
+
+
 def _task(t):
     params, path, do_dedupe, kind, n_iter, a, b, adapt_every = t
     trace = Trace.load(path, do_dedupe)
@@ -500,6 +652,12 @@ def _task(t):
     if kind == "pair":
         return kind, (a, b), run_pair(warm, trace, a, b, n_iter, info=info), info["end_flush"]
     order = tuple(a)
+    if kind == "ours2":
+        mode, profile_iters, margin, profile_max = b
+        out, ks, picks, tables = run_ours_v2(warm, trace, n_iter, mode=mode, order=order,
+                                             adapt_every=adapt_every, profile_iters=profile_iters,
+                                             switch_margin=margin, profile_max=profile_max, info=info)
+        return kind, (mode, order), (out, ks, picks, tables, info["decisions"]), info["end_flush"]
     out, ks, picks, tables = run_ours(warm, trace, n_iter, order=order, adapt_every=adapt_every, info=info)
     return kind, order, (out, ks, picks, tables), info["end_flush"]
 
@@ -544,6 +702,16 @@ def main():
                          "the comparison is reported on; falls back to all when there is no steady window)")
     ap.add_argument("--no-flush-control", action="store_true",
                     help="skip the flush-only control run for the oracle pair")
+    ap.add_argument("--policies", default="orig,sw",
+                    help="adaptive variants to run: orig (original Ours), sw (same-window), norm "
+                         "(sequential, per-access normalised); comma separated")
+    ap.add_argument("--profile-iters", type=int, default=1,
+                    help="same-window variant: iterations each candidate is evaluated on")
+    ap.add_argument("--profile-max", type=int, default=8,
+                    help="same-window variant: longest profiling window while it is not yet informative")
+    ap.add_argument("--switch-margin", type=float, default=0.0,
+                    help="improved variants: extra saving required to switch, as a fraction of the "
+                         "incumbent's cost (hysteresis); the switch-cost threshold always applies")
     ap.add_argument("--final-flush", action="store_true",
                     help="charge an end-of-run flush of dirty L2 lines and CTC tags to the last iteration "
                          "(its size is always reported either way)")
@@ -575,6 +743,12 @@ def main():
     tasks.append((params, a.trace, not a.no_dedupe, "ours", a.iters, list(SIZES), 0, a.adapt_every))
     if a.reverse_check:
         tasks.append((params, a.trace, not a.no_dedupe, "ours", a.iters, list(SIZES)[::-1], 0, a.adapt_every))
+    policies = [x.strip() for x in a.policies.split(",") if x.strip()]
+    for mode in ("sw", "norm"):
+        if mode in policies:
+            for order in ([list(SIZES), list(SIZES)[::-1]] if a.reverse_check else [list(SIZES)]):
+                tasks.append((params, a.trace, not a.no_dedupe, "ours2", a.iters, order,
+                              (mode, a.profile_iters, a.switch_margin, a.profile_max), a.adapt_every))
     if a.jobs > 1:
         with ProcessPoolExecutor(max_workers=a.jobs) as ex:
             results = list(ex.map(_task, tasks))
@@ -589,6 +763,7 @@ def main():
             arr[-1, 1] += fl      # last kernel of the last iteration: in both windows
     pairs = {key: arr for kind, key, arr, _ in results if kind == "pair"}
     ours = [(key, r) for kind, key, r, _ in results if kind == "ours"]
+    ours2 = {key: r for kind, key, r, _ in results if kind == "ours2"}
     trial = len(SIZES)
 
     def row(name, arr, ks_desc, fl=None):
@@ -627,6 +802,13 @@ def main():
         (rorder, (rarr, rks, rpicks, rtables)) = ours[1]
         rpick_desc = ";".join("%d,%d" % p for p in rpicks)
         rows.append(row("Ours (reverse trials)", rarr, rpick_desc, flush[("ours", rorder)]))
+    LABEL = {"sw": "Ours-SW", "norm": "Ours-norm"}
+    v2_picks = {}
+    for (mode, order2), r2 in ours2.items():
+        rev = tuple(order2) != tuple(SIZES)
+        name = LABEL[mode] + (" (reverse)" if rev else "")
+        v2_picks[name] = (r2[2], r2[4])
+        rows.append(row(name, r2[0], ";".join("%d,%d" % p for p in r2[2]), flush[("ours2", (mode, order2))]))
 
     bf_all = [r for r in rows if r["policy"] == "Best fixed"][0]
     for r in rows:
@@ -688,6 +870,14 @@ def main():
               " tag-cache ways" % min(orc))
     if a.reverse_check:
         print("Reverse-order phase picks = %s -> %s" % (rpicks, "SAME as forward" if rpicks == opicks else "DIFFERENT (trial order bias!)"))
+    for mode in ("sw", "norm"):
+        f, r_ = v2_picks.get(LABEL[mode]), v2_picks.get(LABEL[mode] + " (reverse)")
+        if f:
+            print("%s picks = %s%s" % (LABEL[mode], f[0], "" if not r_ else
+                  "; reverse = %s -> %s" % (r_[0], "SAME" if r_[0] == f[0] else "DIFFERENT")))
+            kept = [d for d in f[1] if d.startswith("kept")]
+            if kept:
+                print("  switch-cost threshold kept the incumbent in %d of %d phases" % (len(kept), len(f[1])))
     print("\nPer-kernel DRAM traffic by fixed CTC size, steady state (MB):")
     print("  size   K1 MB    K2 MB")
     for s in SIZES:
@@ -709,7 +899,10 @@ def main():
     with open(os.path.join(a.out, "summary.json"), "w") as f:
         json.dump({"params": P, "footprint_B": fp, "trace_dynamic": trace.dynamic,
                    "adapt_every": a.adapt_every, "final_flush": a.final_flush,
-                   "accounting_checks": "passed", "ours_picks": opicks, "oracle_pick": orc,
+                   "accounting_checks": "passed", "ours_picks": opicks,
+                   "improved_picks": {k: {"picks": v[0], "decisions": v[1]} for k, v in v2_picks.items()},
+                   "profile_iters": a.profile_iters, "profile_max": a.profile_max,
+                   "switch_margin": a.switch_margin, "policies": a.policies, "oracle_pick": orc,
                    "best_fixed": best_fixed_k, "select_window": sel_name, "rows": rows}, f, indent=1)
     try:
         import matplotlib; matplotlib.use("Agg")

@@ -111,6 +111,7 @@ env -u LD_LIBRARY_PATH python3 tools/run_robustness.py --workloads spmv jacobi b
 | BFS | L2 8 MiB | 1<2<4<0 | (1,1) 128.20 MB | **+17.61%** | +3.57% | **no** | (1,2) -0.03% | +0.03% |
 
 The full table, with end-of-run flush sizes, is in `simulator/results/robustness/robustness_spmv_jacobi_bfs.md`.
+The table now also has `sw_*` columns for the improved policy, Ours-SW; see `docs/ADAPTIVE_POLICY_IMPROVEMENT.md`.
 Each run's `summary.json`, `summary.csv`, and `run.log` are under `simulator/results/robustness/<workload>/<config>/`.
 
 ### What holds in every configuration

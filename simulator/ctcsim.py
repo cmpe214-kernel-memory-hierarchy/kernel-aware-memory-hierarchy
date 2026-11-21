@@ -33,6 +33,23 @@ PARAM_NAMES = ["l2_sets", "l2_ways", "line", "dc_line", "num_dc", "row_lines", "
 # ----------------------------------------------------------------------------- library
 _LIB = None
 
+BUILD_RECIPE = "g++ -O2 -std=c++11 -shared -fPIC; clean env v2"
+
+# Variables that make the system g++ build against, or embed a run path to, another
+# toolchain's libraries (e.g. a GCC 4.5.1 install exported in ~/.bashrc). LD_RUN_PATH in
+# particular is baked into libctc.so as RUNPATH, after which the library loads that
+# toolchain's old libstdc++.so.6 even when LD_LIBRARY_PATH is unset.
+_TOOLCHAIN_VARS = ("LD_LIBRARY_PATH", "LD_RUN_PATH", "LIBRARY_PATH", "LD_PRELOAD", "CPATH",
+                   "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "GCC_EXEC_PREFIX", "COMPILER_PATH")
+
+
+def _build_env():
+    env = dict(os.environ)
+    for v in _TOOLCHAIN_VARS:
+        env.pop(v, None)
+    return env
+
+
 def _lib():
     global _LIB
     if _LIB is not None:
@@ -44,13 +61,15 @@ def _lib():
     import hashlib
     stamp = so + ".srchash"
     with open(src, "rb") as f:
-        src_hash = hashlib.sha1(f.read()).hexdigest()
+        # BUILD_RECIPE is part of the hash so a change in how the core is built also forces a rebuild
+        src_hash = hashlib.sha1(f.read() + BUILD_RECIPE.encode()).hexdigest()
     built_from = open(stamp).read().strip() if os.path.exists(stamp) else None
     if (not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src)
             or built_from != src_hash):
         cxx = "/usr/bin/g++" if os.path.exists("/usr/bin/g++") else (shutil.which("g++") or "g++")
         tmp = "%s.%d.tmp" % (so, os.getpid())
-        subprocess.check_call([cxx, "-O2", "-std=c++11", "-shared", "-fPIC", "-o", tmp, src])
+        subprocess.check_call([cxx, "-O2", "-std=c++11", "-shared", "-fPIC", "-o", tmp, src],
+                              env=_build_env())
         os.replace(tmp, so)               # atomic: parallel workers never load a half-written file
         with open(stamp, "w") as f:
             f.write(src_hash + "\n")

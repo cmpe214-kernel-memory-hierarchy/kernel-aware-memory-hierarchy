@@ -17,7 +17,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WAYS = 16
+DEFAULT_L2_WAYS = 16
 SIZES = (0, 1, 2, 4)
 
 STAT_NAMES = ["l2_rd_hit", "l2_rd_miss", "l2_wr_hit", "l2_wr_miss",
@@ -27,7 +27,7 @@ STAT_NAMES = ["l2_rd_hit", "l2_rd_miss", "l2_wr_hit", "l2_wr_miss",
               "scm_rd", "scm_wr", "switch_scm_wr", "accesses"]
 IX = {n: i for i, n in enumerate(STAT_NAMES)}
 NS = len(STAT_NAMES)
-PARAM_NAMES = ["l2_sets", "line", "dc_line", "num_dc", "row_lines", "ctc_sets",
+PARAM_NAMES = ["l2_sets", "l2_ways", "line", "dc_line", "num_dc", "row_lines", "ctc_sets",
                "tag_bytes", "init_k", "write_fetch", "dirty_in_tag"]
 
 # ----------------------------------------------------------------------------- library
@@ -64,6 +64,11 @@ def _lib():
 class Sim:
     def __init__(self, params, _handle=None):
         self.params = list(params)
+        ways = int(self.params[PARAM_NAMES.index("l2_ways")])
+        if ways <= max(SIZES):
+            raise ValueError(
+                f"l2_ways must be greater than the largest CTC allocation ({max(SIZES)})"
+            )
         L = _lib()
         if _handle is None:
             arr = (ctypes.c_longlong * len(self.params))(*self.params)
@@ -92,7 +97,8 @@ class Sim:
         return np.array(list(out), dtype=np.int64)
 
     def dirty_profile(self):
-        d = (ctypes.c_uint32 * WAYS)(); c = (ctypes.c_uint32 * WAYS)()
+        ways = int(self.params[PARAM_NAMES.index("l2_ways")])
+        d = (ctypes.c_uint32 * ways)(); c = (ctypes.c_uint32 * ways)()
         _lib().sim_dirty_profile(self.h, d, c)
         return list(d), list(c)
 
@@ -178,14 +184,19 @@ class Trace:
         return int(len(lines)) * line
 
 
-def build_params(footprint, l2_bytes=4 << 20, line=128, dc_line=256, row_bytes=2048,
-                 tag_bytes=32, dc_ratio=0.375, write_fetch=0, dirty_in_tag=1, init_k=4):
+def build_params(footprint, l2_bytes=4 << 20, l2_ways=DEFAULT_L2_WAYS,
+                 line=128, dc_line=256, row_bytes=2048, tag_bytes=32,
+                 dc_ratio=0.375, write_fetch=0, dirty_in_tag=1, init_k=4):
+    if l2_ways <= max(SIZES):
+        raise ValueError(
+            f"l2_ways must be greater than the largest CTC allocation ({max(SIZES)})"
+        )
     row_lines = row_bytes // dc_line
     num_dc = int(dc_ratio * footprint) // dc_line
     num_dc = max(row_lines, (num_dc // row_lines) * row_lines)
     num_rows = num_dc // row_lines
-    ctc_sets = -(-num_rows // WAYS)               # ceil: each CTC way holds 1/16 of all tag entries
-    return [l2_bytes // (WAYS * line), line, dc_line, num_dc, row_lines, ctc_sets,
+    ctc_sets = -(-num_rows // l2_ways)
+    return [l2_bytes // (l2_ways * line), l2_ways, line, dc_line, num_dc, row_lines, ctc_sets,
             tag_bytes, init_k, write_fetch, dirty_in_tag]
 
 # ----------------------------------------------------------------------------- running
@@ -223,8 +234,9 @@ def run_pair(warm, trace, k1, k2, n_iter):
 def est_switch(profile, kfrom, kto, line_bytes, tag_bytes):
     """Estimated write-back bytes of a kernel-boundary switch kfrom -> kto from a trial-end dirty profile."""
     data16, ctc16 = profile
+    ways = len(data16)
     if kto > kfrom:
-        return sum(data16[WAYS - kto:WAYS - kfrom]) * line_bytes
+        return sum(data16[ways - kto:ways - kfrom]) * line_bytes
     if kto < kfrom:
         return sum(ctc16[kto:kfrom]) * tag_bytes
     return 0
@@ -370,6 +382,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--out", default="results")
     ap.add_argument("--l2-mb", type=float, default=4.0)
+    ap.add_argument("--l2-ways", type=int, default=DEFAULT_L2_WAYS)
     ap.add_argument("--dc-ratio", type=float, default=0.375)
     ap.add_argument("--tag-bytes", type=int, default=32)
     ap.add_argument("--write-fetch", action="store_true", help="L2 write miss fetches the line")
@@ -380,15 +393,21 @@ def main():
     ap.add_argument("--adapt-every", type=int, default=0,
                     help="re-profile Ours every N iterations; 0 keeps the original one-time selection")
     a = ap.parse_args()
+    if a.l2_ways <= max(SIZES):
+        ap.error(
+            f"--l2-ways must be greater than the largest CTC allocation ({max(SIZES)})"
+        )
 
     os.makedirs(a.out, exist_ok=True)
     trace = Trace.load(a.trace, not a.no_dedupe)
     fp = trace.footprint_bytes()
-    params = build_params(fp, l2_bytes=int(a.l2_mb * MB), tag_bytes=a.tag_bytes, dc_ratio=a.dc_ratio,
+    params = build_params(fp, l2_bytes=int(a.l2_mb * MB), l2_ways=a.l2_ways,
+                          tag_bytes=a.tag_bytes, dc_ratio=a.dc_ratio,
                           write_fetch=int(a.write_fetch), dirty_in_tag=0 if a.no_dirty_in_tag else 1)
     P = dict(zip(PARAM_NAMES, params))
-    print("footprint %.1f MiB | L2 sets %d | DRAM-cache lines %d (%.1f MiB) | DRAM rows %d | CTC sets/way %d"
-          % (fp / MB, P["l2_sets"], P["num_dc"], P["num_dc"] * P["dc_line"] / MB,
+    print("footprint %.1f MiB | L2 %d sets x %d ways | DRAM-cache lines %d (%.1f MiB) | DRAM rows %d | CTC sets/way %d"
+          % (fp / MB, P["l2_sets"], P["l2_ways"], P["num_dc"],
+             P["num_dc"] * P["dc_line"] / MB,
              P["num_dc"] // P["row_lines"], P["ctc_sets"]))
     print("trace: %s (%d iteration traces)" % ("dynamic" if trace.dynamic else "static", trace.iterations))
     print("accesses/iter: K1 %d, K2 %d" % (len(trace.at(0)[0][0]), len(trace.at(0)[1][0])))

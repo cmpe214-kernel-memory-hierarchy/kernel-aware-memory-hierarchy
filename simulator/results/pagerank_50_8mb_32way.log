@@ -1,0 +1,67 @@
+footprint 36.2 MiB | L2 2048 sets x 32 ways | DRAM-cache lines 55568 (13.6 MiB) | DRAM rows 6946 | CTC sets/way 218
+trace: dynamic (50 iteration traces)
+accesses/iter: K1 10453937, K2 82101
+
+== ALL 50 iterations (ours includes the 4 trial iterations) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0     2892.21   2250.75    456.26    185.18      0.03   1777.92  +18.41%   15.303
+Fixed-1                1,1     2442.60   2333.10     74.01     35.47      0.02   1817.28   +0.00%   13.959
+Fixed-2                2,2     2744.84   2590.92    100.87     53.04      0.01   1919.66  +12.37%   15.285
+Fixed-4                4,4     4670.08   4231.36    347.08     91.64      0.00   2186.45  +91.19%   22.467
+Best fixed             1,1     2442.60   2333.10     74.01     35.47      0.02   1817.28   +0.00%   13.959
+Per-kernel oracle      1,4     2439.68   2337.13     66.83     35.25      0.46   1818.43   -0.12%   13.953
+Ours                   1,2     2503.97   2376.41     87.17     39.76      0.63   1826.47   +2.51%   14.190
+Ours (reverse trials)  1,1     2498.73   2371.21     87.93     39.45      0.13   1823.72   +2.30%   14.164
+
+== STEADY STATE: iterations 5-50 (initial trials excluded) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0     2658.41   2068.67    419.11    170.63      0.00   1638.25  +18.35%   14.079
+Fixed-1                1,1     2246.15   2144.75     68.65     32.74      0.00   1674.31   +0.00%   12.847
+Fixed-2                2,2     2525.05   2382.78     93.21     49.06      0.00   1768.45  +12.42%   14.069
+Fixed-4                4,4     4298.05   3893.65    319.57     84.83      0.00   2014.16  +91.35%   20.684
+Best fixed             1,1     2246.15   2144.75     68.65     32.74      0.00   1674.31   +0.00%   12.847
+Per-kernel oracle      1,4     2243.34   2148.53     61.86     32.56      0.39   1675.12   -0.12%   12.840
+Ours                   1,2     2244.08   2144.48     66.80     32.66      0.14   1671.68   -0.09%   12.831
+Ours (reverse trials)  1,1     2246.65   2145.08     68.69     32.76      0.12   1675.08   +0.02%   12.851
+
+Ours selected phase pairs (K1,K2) = [(1, 2)]
+Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21
+  49600736  k1=1 k2=2  T1=44233184 T2=5358912 S12=1664 S21=6976
+  49782048  k1=1 k2=4  T1=44233184 T2=5527360 S12=4608 S21=16896
+  50186976  k1=1 k2=1  T1=44233184 T2=5953792 S12=0 S21=0
+  50947936  k1=1 k2=0  T1=44233184 T2=6594912 S12=6176 S21=113664
+  57654944  k1=2 k2=2  T1=52296032 T2=5358912 S12=0 S21=0
+Oracle picked (K1,K2) = (1, 4)
+Reverse-order phase picks = [(1, 1)] -> DIFFERENT (trial order bias!)
+
+Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
+  size   K1 MB    K2 MB
+  0    2338.03    320.38
+  1    1982.64    263.51
+  2    2258.38    266.67
+  4    4054.95    243.11
+
+Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in simulator/results/pagerank_50_8mb_32way/
+	Command being timed: "env -u LD_LIBRARY_PATH python3 -u simulator/ctcsim.py --trace workloads/pagerank/pagerank.npz --iters 50 --jobs 1 --reverse-check --l2-mb 8 --l2-ways 32 --out simulator/results/pagerank_50_8mb_32way"
+	User time (seconds): 182.07
+	System time (seconds): 11.02
+	Percent of CPU this job got: 101%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:11.06
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 13951648
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 5059713
+	Voluntary context switches: 48
+	Involuntary context switches: 2276
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 184
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

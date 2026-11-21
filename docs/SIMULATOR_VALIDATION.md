@@ -48,9 +48,14 @@ The built-in tests covered:
 The randomized test compared the C++ core with the independent Python reference model across:
 
 - 40 random configurations;
+- 8-, 16-, and 32-way L2 organizations;
 - 22 traffic counters;
 - Dirty data profiles;
 - Dirty tag profiles.
+
+The simulator also rejects an L2 associativity of four or fewer ways because
+the largest CTC allocation reserves four ways and must leave at least one data
+way.
 
 ## 2. Static Workload Test: `02_capacity_miss`
 

@@ -1,11 +1,11 @@
 """ref_model.py -- slow, independent pure-Python version of the same model (for cross-checking)."""
-from ctcsim import IX, NS, PARAM_NAMES, WAYS
+from ctcsim import IX, NS, PARAM_NAMES
 
 
 class RefSim:
     def __init__(self, params):
         P = dict(zip(PARAM_NAMES, params))
-        self.sets, self.line = P["l2_sets"], P["line"]
+        self.sets, self.ways, self.line = P["l2_sets"], P["l2_ways"], P["line"]
         self.shift = self.line.bit_length() - 1
         self.dc_bytes, self.num_dc = P["dc_line"], P["num_dc"]
         self.lpd = self.dc_bytes // self.line
@@ -15,8 +15,8 @@ class RefSim:
         self.clk = 0
         self.st = [0] * NS
         # each entry: [valid, tag, dirty, lru]
-        self.l2 = [[[0, 0, 0, 0] for _ in range(WAYS)] for _ in range(self.sets)]
-        self.ctc = [[[0, 0, 0, 0] for _ in range(WAYS)] for _ in range(self.ctc_sets)]
+        self.l2 = [[[0, 0, 0, 0] for _ in range(self.ways)] for _ in range(self.sets)]
+        self.ctc = [[[0, 0, 0, 0] for _ in range(self.ways)] for _ in range(self.ctc_sets)]
         self.dc = [[0, 0, 0] for _ in range(self.num_dc)]          # valid, tag, dirty mask
 
     def _victim(self, ways, n):
@@ -95,7 +95,7 @@ class RefSim:
         st = self.st
         st[IX["accesses"]] += 1
         ways = self.l2[line % self.sets]
-        dw = WAYS - self.k
+        dw = self.ways - self.k
         for w in range(dw):
             if ways[w][0] and ways[w][1] == line:
                 self.clk += 1; ways[w][3] = self.clk
@@ -122,7 +122,7 @@ class RefSim:
             return
         if nk > self.k:
             for s in range(self.sets):
-                for w in range(WAYS - nk, WAYS - self.k):
+                for w in range(self.ways - nk, self.ways - self.k):
                     e = self.l2[s][w]
                     if not e[0]:
                         continue
@@ -147,13 +147,13 @@ class RefSim:
         self.k = nk
 
     def dirty_profile(self):
-        d = [0] * WAYS; c = [0] * WAYS
+        d = [0] * self.ways; c = [0] * self.ways
         for s in range(self.sets):
-            for w in range(WAYS):
+            for w in range(self.ways):
                 if self.l2[s][w][0] and self.l2[s][w][2]:
                     d[w] += 1
         for s in range(self.ctc_sets):
-            for w in range(WAYS):
+            for w in range(self.ways):
                 if self.ctc[s][w][0] and self.ctc[s][w][2]:
                     c[w] += 1
         return d, c

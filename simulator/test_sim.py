@@ -2,7 +2,7 @@
 """test_sim.py -- run before trusting any result:  python3 test_sim.py"""
 import random
 import numpy as np
-from ctcsim import Sim, IX, NS, PARAM_NAMES, DEFAULT_L2_WAYS
+from ctcsim import Sim, IX, NS, PARAM_NAMES, DEFAULT_L2_WAYS, check_accounting, AccountingError
 from ref_model import RefSim
 
 LINE = 128
@@ -87,6 +87,8 @@ for trial in range(40):
         ops = [(random.choice('RRW'), random.randrange(span)) for _ in range(n)]
         run(a, ops)
         b.run([l * LINE for _, l in ops], [1 if t == 'W' else 0 for t, _ in ops])
+        if random.random() < 0.15:
+            a.flush_all(); b.flush_all()
     sa, sb = list(a.stats()), b.st
     if sa != sb or a.dirty_profile() != b.dirty_profile():
         fails += 1
@@ -102,6 +104,73 @@ try:
 except ValueError:
     rejected = True
 check("four L2 ways rejected because k=4 leaves zero data ways", rejected, True)
+
+print("Test H: end-of-run flush writes back dirty L2 lines and dirty CTC tags")
+s = Sim(P(init_k=0)); run(s, [('W', 4 * i) for i in range(3)])     # 3 dirty lines, none in DC
+before = s.stats(); s.flush_all(); d = s.stats() - before
+check("3 dirty lines -> 3 write-backs (DC miss)", int(d[IX["wb_dc_miss"]]), 3)
+check("write-around to SCM = 3 x 128B", int(d[IX["scm_wr"]]), 384)
+check("each write-back does a tag lookup (k=0: probe)", int(d[IX["tag_probe"]]), 96)
+before = s.stats(); s.flush_all(); d = s.stats() - before
+check("second flush adds nothing (lines now clean)", int(d.sum()), 0)
+s = Sim(P(init_k=4)); run(s, [('R', 0)])                            # fill -> dirty CTC entry
+before = s.stats(); s.flush_all(); d = s.stats() - before
+check("dirty CTC entry -> one 32B tag update", int(d[IX["tag_update"]]), 32)
+
+print("Test I: accounting checks pass on random runs and catch corrupted counters")
+random.seed(11)
+passed = True
+for trial in range(30):
+    p = P(l2_sets=random.choice([2, 4]), num_dc=random.choice([16, 32]), ctc_sets=random.choice([1, 2]),
+          init_k=random.choice([0, 1, 2, 4]), write_fetch=random.choice([0, 1]),
+          dirty_in_tag=random.choice([0, 1]), l2_ways=random.choice([8, 16]))
+    a = Sim(p)
+    for step in range(6):
+        before = a.stats()
+        a.set_k(random.choice([0, 1, 2, 4]))
+        run(a, [(random.choice('RRW'), random.randrange(200)) for _ in range(150)])
+        try:
+            check_accounting(a.stats() - before, p)
+        except AccountingError as e:
+            passed = False; print("  unexpected:", e)
+check("30 random configs x 6 kernels: all identities hold", passed, True)
+s = Sim(P(init_k=0)); before = s.stats(); run(s, [('R', i) for i in range(40)])
+d = s.stats() - before
+for name in ("tag_probe", "scm_rd", "dram_data_wr", "accesses"):
+    bad = d.copy(); bad[IX[name]] += 32
+    try:
+        check_accounting(bad, P(init_k=0)); caught = False
+    except AccountingError:
+        caught = True
+    check("corrupted %s is detected" % name, caught, True)
+
+print("Test J: L2 matches pycachesim (third-party simulator) exactly with the CTC off")
+try:
+    from cachesim import Cache, CacheSimulator, MainMemory
+except ImportError:
+    Cache = None
+    print("  SKIPPED: pycachesim not installed (pip install pycachesim)")
+if Cache is not None:
+    random.seed(13)
+    agree = 0
+    for trial in range(60):
+        sets, ways = random.choice([1, 2, 4, 8]), random.choice([8, 16, 32])
+        ops = [(random.choice('RRW'), random.randrange(random.choice([40, 120, 400]))) for _ in range(400)]
+        a = Sim(P(l2_sets=sets, l2_ways=ways, init_k=0)); run(a, ops)
+        before = a.stats(); a.flush_all(); fl = a.stats() - before; sa = a.stats()
+        mem = MainMemory(); c = Cache("L2", sets, ways, LINE, "LRU", write_back=True, write_allocate=True)
+        mem.load_to(c); mem.store_from(c); ps = CacheSimulator(c, mem)
+        for t, l in ops:                       # pycachesim store hits skip LRU: replay W as load+store
+            ps.load(l * LINE, length=1)
+            if t == 'W':
+                ps.store(l * LINE, length=1)
+        cs = c.stats(); ev = cs["EVICT_count"]; ps.force_write_back()
+        wb = lambda v: int(v[IX["wb_dc_hit"]] + v[IX["wb_dc_miss"]])
+        ours_ = (int(sa[IX["l2_rd_hit"]] + sa[IX["l2_wr_hit"]]), int(sa[IX["l2_rd_miss"]] + sa[IX["l2_wr_miss"]]),
+                 wb(sa) - wb(fl), wb(fl))
+        theirs_ = (cs["HIT_count"], cs["MISS_count"], ev, c.stats()["EVICT_count"] - ev)
+        agree += ours_ == theirs_
+    check("60 random caches: hits, misses, dirty evictions, flush", agree, 60)
 
 print("\nRESULT:", "ALL TESTS PASSED" if fails == 0 else "%d FAILED" % fails)
 raise SystemExit(1 if fails else 0)

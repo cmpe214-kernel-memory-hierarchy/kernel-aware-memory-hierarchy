@@ -3,3 +3,4 @@ simulator/__pycache__/
 simulator/results/
 simulator/traces/
 *.pyc
+simulator/libctc.so.srchash

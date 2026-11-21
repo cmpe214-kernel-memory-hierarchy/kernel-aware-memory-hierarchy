@@ -180,9 +180,100 @@ The reverse-order results are stored in:
 
 `simulator/results/pagerank_50_reverse_new_machine/`
 
+## 6. Accounting Checks, End-of-Run Flush, and Third-Party L2 Cross-Check
 
+These checks were added to answer "how do we know the simulator's numbers are right?" They do not change any
+result: re-running SpMV and BFS reproduced the previous `summary.csv` files exactly.
 
+### 6.1 Accounting checks on every run
 
+`check_accounting()` in `simulator/ctcsim.py` runs on the stats delta of **every kernel run of every policy**,
+including the adaptive profiling trials. A failure raises `AccountingError` and stops the run (it is not a Python
+`assert`, so `python -O` cannot disable it). The identities are:
 
+| Identity | Meaning |
+|---|---|
+| accesses = L2 read hits + read misses + write hits + write misses | every access is classified once |
+| DRAM-cache lookups = L2 read misses (+ write misses with `--write-fetch`) | every L2 fill reaches the DRAM cache |
+| tag lookups (CTC hits + misses) = DRAM-cache lookups + L2 write-backs | every DRAM-cache access looks up its tag |
+| tag-probe bytes = 32 B x CTC misses | probes are charged only on CTC misses |
+| SCM read bytes = 256 B x DRAM-cache misses | every DRAM-cache miss fetches one line from SCM |
+| DRAM data writes = 256 B x DRAM-cache misses + 128 B x write-back hits | fills plus write-back hits |
+| dirty-victim DRAM reads = their SCM writes | DRAM-cache victims are read once and written once |
+| switch data bytes = 128 B x dirty lines flushed; switch tag bytes = 32 B x dirty tags flushed | switch costs |
+| switch SCM writes <= switch data bytes | flushed lines go to the DRAM cache or SCM, never both |
+| L2 write-backs <= L2 misses | a write-back needs an eviction, which needs a miss |
+| no counter is negative | |
 
+`check_conservation()` also checks, for every policy, that the per-kernel deltas add up exactly to the
+state's total change, so no traffic is lost or double counted between kernels, switches, and trials.
 
+Test I in `test_sim.py` confirms that the identities hold on 30 random configurations and that a corrupted counter
+(`tag_probe`, `scm_rd`, `dram_data_wr`, `accesses`) is detected.
+
+### 6.2 End-of-run flush
+
+Previously, dirty L2 lines and dirty CTC tag entries still resident after the last iteration were never charged
+(a documented limitation). `flush_all()` was added to `ctc_core.cpp` and to the independent
+`ref_model.py`. It writes back every dirty L2 data line through the normal write-back path (tag lookup, DRAM-cache
+hit -> DRAM write, miss -> SCM write-around) and every dirty CTC entry as one 32 B tag update.
+
+- The flush cost is **always reported** in an `END-OF-RUN FLUSH` section and in the `end_flush_dram_B` and
+  `end_flush_scm_B` columns of `summary.csv`. It is measured on a cloned state, so the run itself is unaffected.
+- `--final-flush` charges it to the last kernel of the last iteration (it then appears in both windows).
+- Tests H (hand-checked) and F (random C++ vs Python cross-check, now with random flushes) cover it.
+
+Measured flush cost as a share of all-iteration DRAM traffic:
+
+| Workload | Flush DRAM traffic, all policies |
+|---|---|
+| SpMV (model trace, 12 iter.) | 0.007-0.072% |
+| Jacobi (model trace, 12 iter.) | <= 0.005% |
+| BFS (33 levels) | 0.11-0.20% |
+
+The missing end-of-run flush therefore does not change any policy ranking.
+
+### 6.3 L2 cross-check against pycachesim
+
+`tools/check_l2_pycachesim.py` replays a trace through our simulator with the CTC off (k = 0) and through
+**pycachesim 0.3.1**, an independent third-party cache simulator, configured as the same set-associative,
+write-back, write-allocate, LRU cache. It compares L2 hits, L2 misses, dirty evictions, and end-of-run flush
+write-backs.
+
+```bash
+pip install pycachesim
+env -u LD_LIBRARY_PATH python3 tools/check_l2_pycachesim.py --trace workloads/spmv/spmv_32768.npz --iters 3
+```
+
+Note: pycachesim 0.3.1 does not refresh LRU recency on a store hit (in a 1-set, 2-way cache, `R0 R1 W0 R2` followed
+by `R0` misses). Textbook LRU, and our model, refresh it. The script therefore replays each write as load+store:
+the load refreshes recency or allocates, and the store marks the line dirty. With read-only streams the two simulators
+match without this adjustment.
+
+Results (all EXACT MATCH):
+
+| Trace | L2 | Hits | Misses | Dirty evictions | Flush write-backs |
+|---|---|---:|---:|---:|---:|
+| SpMV, 3 iter. | 4 MiB, 16-way | 2,907,876 | 103,617 | 206 | 1,980 |
+| SpMV, 3 iter. | 4 MiB, 8-way | 2,923,964 | 87,529 | 478 | 1,980 |
+| SpMV, 2 iter. | 1 MiB, 16-way | 1,935,502 | 72,160 | 1,877 | 1,195 |
+| Jacobi, 4 iter. | 4 MiB, 32-way | 297,036 | 294,724 | 73,539 | 1 |
+| Jacobi, 4 iter. | 1 MiB, 16-way | 297,036 | 294,724 | 73,539 | 1 |
+
+Test J in `test_sim.py` repeats the comparison on 60 random small caches (1-8 sets, 8/16/32 ways) and is skipped
+if pycachesim is not installed.
+
+### 6.4 Scope of this validation
+
+These checks show that (1) the L2 behaves exactly like an independent LRU cache simulator, (2) every traffic byte
+is explained by the events that produce it, and (3) traffic left in the caches at the end of a run is negligible.
+They do not validate the CTC and DRAM-cache layers against an external tool (no public simulator models them);
+those layers are covered by the hand-checked tests and the independent Python reference model (Test F).
+
+### 6.5 Other fixes in this change
+
+- `test_reporting.py` looked for its traces in `simulator/traces/`, which does not exist; it now uses
+  `tests/simulator/basic/` and passes.
+- `libctc.so` is now rebuilt whenever `ctc_core.cpp` differs from the source it was built from (recorded in
+  `libctc.so.srchash`), so a stale prebuilt library can no longer be loaded. The build is written atomically and
+  done once before worker processes start.

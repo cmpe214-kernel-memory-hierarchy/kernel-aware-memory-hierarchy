@@ -20,7 +20,7 @@ def run_case(label, trace_name, iterations, reverse=False):
             sys.executable,
             str(HERE / "ctcsim.py"),
             "--trace",
-            str(HERE / "traces" / trace_name),
+            str(HERE.parent / "tests" / "simulator" / "basic" / trace_name),
             "--iters",
             str(iterations),
             "--jobs",

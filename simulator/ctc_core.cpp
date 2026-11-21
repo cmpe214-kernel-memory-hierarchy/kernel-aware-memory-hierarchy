@@ -1,5 +1,5 @@
 // ctc_core.cpp
-// Functional traffic model: GPU L2 (16 ways) + Configurable Tag Cache (CTC)
+// Functional traffic model: configurable GPU L2 + Configurable Tag Cache (CTC)
 // + DRAM-cache tags + SCM (bytes only). No timing. Plain C++11.
 //
 // Build:  /usr/bin/g++ -O2 -std=c++11 -shared -fPIC -o libctc.so ctc_core.cpp
@@ -20,8 +20,6 @@ typedef uint64_t u64;
 typedef uint32_t u32;
 typedef uint8_t u8;
 
-static const int W = 16;
-
 enum Stat {
   S_L2_RD_HIT, S_L2_RD_MISS, S_L2_WR_HIT, S_L2_WR_MISS,
   S_CTC_HIT, S_CTC_MISS,
@@ -33,7 +31,7 @@ enum Stat {
 };
 
 enum Param {
-  P_L2_SETS, P_LINE, P_DC_LINE, P_NUM_DC, P_ROW_LINES, P_CTC_SETS,
+  P_L2_SETS, P_L2_WAYS, P_LINE, P_DC_LINE, P_NUM_DC, P_ROW_LINES, P_CTC_SETS,
   P_TAG_BYTES, P_INIT_K, P_WRITE_FETCH, P_DIRTY_IN_TAG,
   P_N
 };
@@ -43,6 +41,7 @@ class Sim {
   explicit Sim(const long long* p) {
     for (int i = 0; i < P_N; i++) P[i] = p[i];
     sets = (u64)P[P_L2_SETS];
+    ways = (int)P[P_L2_WAYS];
     line_bytes = (u64)P[P_LINE];
     shift = 0;
     while ((1ULL << shift) < line_bytes) shift++;
@@ -57,18 +56,18 @@ class Sim {
     k = (int)P[P_INIT_K];
     clk = 0;
     for (int i = 0; i < S_N; i++) st[i] = 0;
-    l2_tag.assign(sets * W, 0); l2_lru.assign(sets * W, 0);
-    l2_val.assign(sets * W, 0); l2_dirty.assign(sets * W, 0);
-    c_tag.assign(ctc_sets * W, 0); c_lru.assign(ctc_sets * W, 0);
-    c_val.assign(ctc_sets * W, 0); c_dirty.assign(ctc_sets * W, 0);
+    l2_tag.assign(sets * ways, 0); l2_lru.assign(sets * ways, 0);
+    l2_val.assign(sets * ways, 0); l2_dirty.assign(sets * ways, 0);
+    c_tag.assign(ctc_sets * ways, 0); c_lru.assign(ctc_sets * ways, 0);
+    c_val.assign(ctc_sets * ways, 0); c_dirty.assign(ctc_sets * ways, 0);
     dc_tag.assign(num_dc, 0); dc_val.assign(num_dc, 0); dc_dirty.assign(num_dc, 0);
   }
 
   // ---- L2 access (line address, not byte address) ----
   void access(u64 line, int wr) {
     st[S_ACCESSES]++;
-    size_t base = (size_t)((line % sets) * W);
-    int dw = W - k;
+    size_t base = (size_t)((line % sets) * ways);
+    int dw = ways - k;
     for (int w = 0; w < dw; w++) {
       if (l2_val[base + w] && l2_tag[base + w] == line) {
         l2_lru[base + w] = ++clk;
@@ -95,10 +94,10 @@ class Sim {
   void set_k(int nk) {
     if (nk == k) return;
     if (nk > k) {                              // data ways [16-nk, 16-k) leave data
-      int lo = W - nk, hi = W - k;
+      int lo = ways - nk, hi = ways - k;
       for (u64 s = 0; s < sets; s++)
         for (int w = lo; w < hi; w++) {
-          size_t i = (size_t)(s * W + w);
+          size_t i = (size_t)(s * ways + w);
           if (!l2_val[i]) continue;
           if (l2_dirty[i]) {
             st[S_SWITCH_DATA] += line_bytes;
@@ -110,7 +109,7 @@ class Sim {
     } else {                                   // CTC ways [nk, k) leave the CTC
       for (u64 s = 0; s < ctc_sets; s++)
         for (int w = nk; w < k; w++) {
-          size_t i = (size_t)(s * W + w);
+          size_t i = (size_t)(s * ways + w);
           if (!c_val[i]) continue;
           if (c_dirty[i]) { st[S_SWITCH_TAG] += tag_bytes; st[S_SWITCH_DIRTY_TAGS]++; }
           c_val[i] = 0; c_dirty[i] = 0;
@@ -121,15 +120,15 @@ class Sim {
 
   // dirty data lines per physical way, dirty tag entries per CTC way
   void dirty_profile(u32* data16, u32* ctc16) const {
-    for (int w = 0; w < W; w++) { data16[w] = 0; ctc16[w] = 0; }
+    for (int w = 0; w < ways; w++) { data16[w] = 0; ctc16[w] = 0; }
     for (u64 s = 0; s < sets; s++)
-      for (int w = 0; w < W; w++) {
-        size_t i = (size_t)(s * W + w);
+      for (int w = 0; w < ways; w++) {
+        size_t i = (size_t)(s * ways + w);
         if (l2_val[i] && l2_dirty[i]) data16[w]++;
       }
     for (u64 s = 0; s < ctc_sets; s++)
-      for (int w = 0; w < W; w++) {
-        size_t i = (size_t)(s * W + w);
+      for (int w = 0; w < ways; w++) {
+        size_t i = (size_t)(s * ways + w);
         if (c_val[i] && c_dirty[i]) ctc16[w]++;
       }
   }
@@ -140,6 +139,7 @@ class Sim {
  private:
   long long P[P_N];
   u64 sets, line_bytes, dc_bytes, lpd, num_dc, row_lines, ctc_sets, tag_bytes, clk;
+  int ways;
   int shift;
   bool write_fetch, dirty_in_tag;
   std::vector<u64> l2_tag, l2_lru, c_tag, c_lru, dc_tag;
@@ -156,7 +156,7 @@ class Sim {
   // Tag lookup for DRAM row `row`. CTC hit = no DRAM access; miss = one tag probe.
   void tag_lookup(u64 row) {
     if (k > 0) {
-      size_t base = (size_t)((row % ctc_sets) * W);
+      size_t base = (size_t)((row % ctc_sets) * ways);
       for (int w = 0; w < k; w++)
         if (c_val[base + w] && c_tag[base + w] == row) {
           c_lru[base + w] = ++clk; st[S_CTC_HIT]++; return;
@@ -175,7 +175,7 @@ class Sim {
   // A tag entry changed. With a CTC it becomes dirty in the CTC; without, written to DRAM.
   void tag_update(u64 row) {
     if (k > 0) {
-      size_t base = (size_t)((row % ctc_sets) * W);
+      size_t base = (size_t)((row % ctc_sets) * ways);
       for (int w = 0; w < k; w++)
         if (c_val[base + w] && c_tag[base + w] == row) { c_dirty[base + w] = 1; return; }
     }

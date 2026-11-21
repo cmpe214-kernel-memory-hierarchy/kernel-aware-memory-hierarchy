@@ -2,14 +2,19 @@
 """test_sim.py -- run before trusting any result:  python3 test_sim.py"""
 import random
 import numpy as np
-from ctcsim import Sim, IX, NS, PARAM_NAMES
+from ctcsim import Sim, IX, NS, PARAM_NAMES, DEFAULT_L2_WAYS
 from ref_model import RefSim
 
 LINE = 128
 
-def P(l2_sets=4, num_dc=16, ctc_sets=1, init_k=0, write_fetch=0, dirty_in_tag=1):
-    # l2_sets, line, dc_line, num_dc, row_lines, ctc_sets, tag_bytes, init_k, write_fetch, dirty_in_tag
-    return [l2_sets, LINE, 256, num_dc, 8, ctc_sets, 32, init_k, write_fetch, dirty_in_tag]
+def P(l2_sets=4, num_dc=16, ctc_sets=1, init_k=0,
+      write_fetch=0, dirty_in_tag=1, l2_ways=DEFAULT_L2_WAYS):
+    # l2_sets, l2_ways, line, dc_line, num_dc, row_lines,
+    # ctc_sets, tag_bytes, init_k, write_fetch, dirty_in_tag
+    return [
+        l2_sets, l2_ways, LINE, 256, num_dc, 8,
+        ctc_sets, 32, init_k, write_fetch, dirty_in_tag
+    ]
 
 def run(sim, ops):
     """ops: list of ('R'|'W', line_number)"""
@@ -64,10 +69,14 @@ check("write-back DC misses", st(s, "wb_dc_miss"), 1)
 print("Test F: randomized cross-check, C++ core vs independent Python model")
 random.seed(7)
 n_cfg = 0
+ways_seen = set()
 for trial in range(40):
+    l2_ways = random.choice([8, 16, 32])
+    ways_seen.add(l2_ways)
     p = P(l2_sets=random.choice([2, 4, 8]), num_dc=random.choice([16, 32, 64]),
           ctc_sets=random.choice([1, 2, 3]), init_k=random.choice([0, 1, 2, 4]),
-          write_fetch=random.choice([0, 1]), dirty_in_tag=random.choice([0, 1]))
+          write_fetch=random.choice([0, 1]), dirty_in_tag=random.choice([0, 1]),
+          l2_ways=l2_ways)
     a, b = Sim(p), RefSim(p)
     span = random.choice([40, 120, 400])
     for step in range(12):
@@ -84,6 +93,15 @@ for trial in range(40):
         print("  MISMATCH in trial", trial, [(n_, x, y) for n_, x, y in zip(IX, sa, sb) if x != y])
     n_cfg += 1
 print("  %d random configurations compared, all %d counters + dirty profiles" % (n_cfg, NS))
+print("  associativities covered:", sorted(ways_seen))
+
+print("Test G: reject an L2 with no data ways at the largest CTC allocation")
+try:
+    Sim(P(l2_ways=4))
+    rejected = False
+except ValueError:
+    rejected = True
+check("four L2 ways rejected because k=4 leaves zero data ways", rejected, True)
 
 print("\nRESULT:", "ALL TESTS PASSED" if fails == 0 else "%d FAILED" % fails)
 raise SystemExit(1 if fails else 0)

@@ -736,6 +736,12 @@ def main():
              P["num_dc"] // P["row_lines"], P["ctc_sets"]))
     print("trace: %s (%d iteration traces)" % ("dynamic" if trace.dynamic else "static", trace.iterations))
     print("accesses/iter: K1 %d, K2 %d" % (len(trace.at(0)[0][0]), len(trace.at(0)[1][0])))
+    trace_dynamic = trace.dynamic
+    # Free the parent's copy before the runs start: every task loads its own copy,
+    # and a large trace (PageRank, about 7 GB loaded) would otherwise be held twice.
+    del trace
+    import gc
+    gc.collect()
 
     _lib()        # build/load the core once here, before any worker processes start
     tasks = [(params, a.trace, not a.no_dedupe, "pair", a.iters, k1, k2, a.adapt_every)
@@ -897,7 +903,7 @@ def main():
             wr.writerow([it + 1, oks[it][0], oks[it][1], dram_noswitch(d1) / MB, dram_noswitch(d2) / MB,
                          sw / MB, (d1[IX["tag_probe"]] + d2[IX["tag_probe"]]) / MB])
     with open(os.path.join(a.out, "summary.json"), "w") as f:
-        json.dump({"params": P, "footprint_B": fp, "trace_dynamic": trace.dynamic,
+        json.dump({"params": P, "footprint_B": fp, "trace_dynamic": trace_dynamic,
                    "adapt_every": a.adapt_every, "final_flush": a.final_flush,
                    "accounting_checks": "passed", "ours_picks": opicks,
                    "improved_picks": {k: {"picks": v[0], "decisions": v[1]} for k, v in v2_picks.items()},

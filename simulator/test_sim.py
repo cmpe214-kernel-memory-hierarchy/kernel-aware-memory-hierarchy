@@ -230,5 +230,23 @@ _, _, tp, _ = run_ours_v2(w, tiny, 6, mode="sw", info=info)
 check("all candidates tie -> keep the incumbent (4,4), window capped", (tp, info["windows"][0][1] <= 6),
       ([(4, 4)], True))
 
+print("Test N: pair-aware variant (Ours-SWP) is order-independent and leak-free")
+for ae in (0, 3):
+    w = make_warm(p, dyn)
+    fo, fk, fp, _ = run_ours_v2(w, dyn, 10, mode="pair", order=(0, 1, 2, 4), adapt_every=ae)
+    ro, rk, rp, _ = run_ours_v2(w, dyn, 10, mode="pair", order=(4, 2, 1, 0), adapt_every=ae)
+    check("adapt_every=%d: forward picks == reverse picks" % ae, fp == rp, True)
+    check("adapt_every=%d: forward traffic == reverse traffic" % ae, bool(np.array_equal(fo, ro)), True)
+    s_ = w.clone(); replay = np.zeros_like(fo)
+    for it in range(10):
+        kerns = dyn.at(it)
+        replay[it, 0] = run_kernel(s_, int(fk[it][0]), kerns[0])
+        replay[it, 1] = run_kernel(s_, int(fk[it][1]), kerns[1])
+    check("adapt_every=%d: output == replay of the executed sizes" % ae, bool(np.array_equal(fo, replay)), True)
+w = make_warm(p, dyn); info = {}
+fo, fk, fp, _ = run_ours_v2(w, dyn, 10, mode="pair", skip_warmup=1, info=info)
+check("warm-up iteration runs the incumbent (4,4) and is not profiled",
+      (tuple(fk[0]), info["windows"][0][0]), ((4, 4), 1))
+
 print("\nRESULT:", "ALL TESTS PASSED" if fails == 0 else "%d FAILED" % fails)
 raise SystemExit(1 if fails else 0)

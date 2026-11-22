@@ -504,7 +504,7 @@ def _score_table(T1, T2, prof1, prof2, sizes, line_bytes, tag_bytes):
 
 
 def run_ours_v2(warm, trace, n_iter, mode="sw", order=SIZES, adapt_every=0, profile_iters=1,
-                switch_margin=0.0, profile_max=8, info=None):
+                switch_margin=0.0, profile_max=8, skip_warmup=1, info=None):
     """Improved adaptive policy. Two variants, both with a switch-cost threshold.
 
     mode="sw"  (same-window): every candidate size is evaluated on the SAME profiling
@@ -521,7 +521,14 @@ def run_ours_v2(warm, trace, n_iter, mode="sw", order=SIZES, adapt_every=0, prof
         so a candidate is not rewarded for drawing a light iteration (e.g. a tiny BFS
         level). Profiling traffic is real and counted.
 
-    Switch-cost threshold (both modes): at a phase boundary the policy keeps the
+    mode="pair" (same-window, pair-aware): like "sw", but all len(order)**2 (k1,k2) pairs
+        are evaluated directly on the shadow runs, each kernel at its own size, so the
+        score includes how one kernel's CTC size changes the cache state the other kernel
+        sees, plus the real kernel-boundary switch traffic. Before the first decision the
+        real cache first runs `skip_warmup` iterations with the incumbent, because
+        iteration 0 replays the trace used to warm the caches and is not representative.
+
+    Switch-cost threshold (all modes): at a phase boundary the policy keeps the
     incumbent pair unless the estimated saving over the rest of the phase exceeds the
     one-time cost of switching to the new pair, plus switch_margin x incumbent cost.
     """
@@ -588,6 +595,57 @@ def run_ours_v2(warm, trace, n_iter, mode="sw", order=SIZES, adapt_every=0, prof
             for it in range(phase_start, phase_start + n_prof):   # real execution: incumbent
                 run_iter(it, *incumbent)
             next_it = phase_start + n_prof
+        elif mode == "pair":
+            skip = min(skip_warmup, phase_end - phase_start - 1) if phase_start == 0 else 0
+            for it in range(phase_start, phase_start + skip):       # warm-up replay: incumbent
+                run_iter(it, *incumbent)
+            w0 = phase_start + skip
+            phase_base = s.clone()
+            limit = min(profile_max, phase_end - w0)
+            min_accesses = int(P[PARAM_NAMES.index("l2_sets")] * P[PARAM_NAMES.index("l2_ways")])
+            pairs_ = [(k1, k2) for k1 in sizes for k2 in sizes]
+            shadows = {pq: phase_base.clone() for pq in pairs_}
+            tot = {pq: 0 for pq in pairs_}
+            n_prof, done = min(profile_iters, limit), 0
+            while True:
+                for it in range(w0 + done, w0 + n_prof):
+                    kerns = trace.at(it)
+                    for (k1, k2) in pairs_:
+                        t = shadows[(k1, k2)]
+                        d1 = run_kernel(t, k1, kerns[0])
+                        d2 = run_kernel(t, k2, kerns[1])
+                        sw1 = int(d1[IX["switch_data"]] + d1[IX["switch_tag"]])
+                        sw2 = int(d2[IX["switch_data"]] + d2[IX["switch_tag"]])
+                        # the very first switch (incumbent -> k1) is the one-time transition,
+                        # handled by the threshold below; every later switch is steady cost
+                        tot[(k1, k2)] += dram_noswitch(d1) + dram_noswitch(d2) + sw2 + (sw1 if it > w0 else 0)
+                done = n_prof
+                seen = sum(len(trace.at(i)[0][0]) + len(trace.at(i)[1][0]) for i in range(w0, w0 + n_prof))
+                if (len(set(tot.values())) > 1 and seen >= min_accesses) or n_prof >= limit:
+                    break
+                n_prof += 1
+            for it in range(w0, w0 + n_prof):                       # real execution: incumbent
+                run_iter(it, *incumbent)
+            next_it = w0 + n_prof
+            # table rows: (score, k1+k2, k1, k2, ...) as in _score_table
+            table = sorted((tot[(k1, k2)] / n_prof, k1 + k2, k1, k2, 0, 0, 0, 0) for (k1, k2) in pairs_)
+            best = (table[0][2], table[0][3])
+            chosen, reason = best, "best"
+            if best != incumbent and incumbent in tot:
+                inc_cost = tot[incumbent] / n_prof
+                remaining = max(1, phase_end - next_it)
+                saving = (inc_cost - table[0][0]) * remaining
+                transition = est_switch(s.dirty_profile(), s.k, best[0], line_bytes, tag_bytes)
+                if saving <= transition + switch_margin * inc_cost * remaining:
+                    chosen, reason = incumbent, "kept: saving %.0f B <= switch %.0f B + margin" % (saving, transition)
+            incumbent = chosen
+            windows.append((w0, next_it))
+            picks.append(chosen)
+            tables.append(table)
+            decisions.append(reason)
+            for it in range(next_it, phase_end):
+                run_iter(it, *chosen)
+            continue
         elif mode == "norm":
             n_prof = min(len(sizes), phase_end - phase_start)
             for j, kk in enumerate(sizes[:n_prof]):
@@ -653,10 +711,11 @@ def _task(t):
         return kind, (a, b), run_pair(warm, trace, a, b, n_iter, info=info), info["end_flush"]
     order = tuple(a)
     if kind == "ours2":
-        mode, profile_iters, margin, profile_max = b
+        mode, profile_iters, margin, profile_max, skip_warmup = b
         out, ks, picks, tables = run_ours_v2(warm, trace, n_iter, mode=mode, order=order,
                                              adapt_every=adapt_every, profile_iters=profile_iters,
-                                             switch_margin=margin, profile_max=profile_max, info=info)
+                                             switch_margin=margin, profile_max=profile_max,
+                                             skip_warmup=skip_warmup, info=info)
         return kind, (mode, order), (out, ks, picks, tables, info["decisions"]), info["end_flush"]
     out, ks, picks, tables = run_ours(warm, trace, n_iter, order=order, adapt_every=adapt_every, info=info)
     return kind, order, (out, ks, picks, tables), info["end_flush"]
@@ -702,9 +761,13 @@ def main():
                          "the comparison is reported on; falls back to all when there is no steady window)")
     ap.add_argument("--no-flush-control", action="store_true",
                     help="skip the flush-only control run for the oracle pair")
-    ap.add_argument("--policies", default="orig,sw",
-                    help="adaptive variants to run: orig (original Ours), sw (same-window), norm "
-                         "(sequential, per-access normalised); comma separated")
+    ap.add_argument("--policies", default="orig,sw,pair",
+                    help="adaptive variants to run: orig (original Ours), sw (same-window, per size), "
+                         "pair (same-window, all (k1,k2) pairs, warm-up skipped), norm (sequential, "
+                         "per-access normalised); comma separated")
+    ap.add_argument("--skip-warmup", type=int, default=1,
+                    help="pair variant: iterations run with the incumbent before the first profiling "
+                         "window (iteration 0 replays the warm-up trace)")
     ap.add_argument("--profile-iters", type=int, default=1,
                     help="same-window variant: iterations each candidate is evaluated on")
     ap.add_argument("--profile-max", type=int, default=8,
@@ -750,11 +813,12 @@ def main():
     if a.reverse_check:
         tasks.append((params, a.trace, not a.no_dedupe, "ours", a.iters, list(SIZES)[::-1], 0, a.adapt_every))
     policies = [x.strip() for x in a.policies.split(",") if x.strip()]
-    for mode in ("sw", "norm"):
+    for mode in ("sw", "pair", "norm"):
         if mode in policies:
             for order in ([list(SIZES), list(SIZES)[::-1]] if a.reverse_check else [list(SIZES)]):
                 tasks.append((params, a.trace, not a.no_dedupe, "ours2", a.iters, order,
-                              (mode, a.profile_iters, a.switch_margin, a.profile_max), a.adapt_every))
+                              (mode, a.profile_iters, a.switch_margin, a.profile_max, a.skip_warmup),
+                              a.adapt_every))
     if a.jobs > 1:
         with ProcessPoolExecutor(max_workers=a.jobs) as ex:
             results = list(ex.map(_task, tasks))
@@ -808,7 +872,7 @@ def main():
         (rorder, (rarr, rks, rpicks, rtables)) = ours[1]
         rpick_desc = ";".join("%d,%d" % p for p in rpicks)
         rows.append(row("Ours (reverse trials)", rarr, rpick_desc, flush[("ours", rorder)]))
-    LABEL = {"sw": "Ours-SW", "norm": "Ours-norm"}
+    LABEL = {"sw": "Ours-SW", "pair": "Ours-SWP", "norm": "Ours-norm"}
     v2_picks = {}
     for (mode, order2), r2 in ours2.items():
         rev = tuple(order2) != tuple(SIZES)
@@ -876,7 +940,7 @@ def main():
               " tag-cache ways" % min(orc))
     if a.reverse_check:
         print("Reverse-order phase picks = %s -> %s" % (rpicks, "SAME as forward" if rpicks == opicks else "DIFFERENT (trial order bias!)"))
-    for mode in ("sw", "norm"):
+    for mode in ("sw", "pair", "norm"):
         f, r_ = v2_picks.get(LABEL[mode]), v2_picks.get(LABEL[mode] + " (reverse)")
         if f:
             print("%s picks = %s%s" % (LABEL[mode], f[0], "" if not r_ else
@@ -908,6 +972,7 @@ def main():
                    "accounting_checks": "passed", "ours_picks": opicks,
                    "improved_picks": {k: {"picks": v[0], "decisions": v[1]} for k, v in v2_picks.items()},
                    "profile_iters": a.profile_iters, "profile_max": a.profile_max,
+                   "skip_warmup": a.skip_warmup,
                    "switch_margin": a.switch_margin, "policies": a.policies, "oracle_pick": orc,
                    "best_fixed": best_fixed_k, "select_window": sel_name, "rows": rows}, f, indent=1)
     try:

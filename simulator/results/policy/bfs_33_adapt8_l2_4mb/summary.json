@@ -101,12 +101,76 @@
     "kept: saving 8 B <= switch 9216 B + margin",
     "kept: saving 160 B <= switch 4800 B + margin"
    ]
+  },
+  "Ours-SWP": {
+   "picks": [
+    [
+     4,
+     4
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "decisions": [
+    "best",
+    "best",
+    "best",
+    "best",
+    "best"
+   ]
+  },
+  "Ours-SWP (reverse)": {
+   "picks": [
+    [
+     4,
+     4
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "decisions": [
+    "best",
+    "best",
+    "best",
+    "best",
+    "best"
+   ]
   }
  },
  "profile_iters": 1,
  "profile_max": 8,
+ "skip_warmup": 1,
+ "shadow_warm": 1,
  "switch_margin": 0.0,
- "policies": "orig,sw",
+ "policies": "orig,sw,pair",
  "oracle_pick": [
   2,
   4
@@ -388,6 +452,56 @@
    "end_flush_included": 0,
    "all_vs_best_fixed_pct": 0.14823826086917372,
    "steady_vs_best_fixed_pct": 0.15320874550613242
+  },
+  {
+   "policy": "Ours-SWP",
+   "k1_k2": "4,4;4,4;1,2;2,2;1,1",
+   "all_dram_B": 142579040,
+   "all_data_B": 136175104,
+   "all_tag_probe_B": 3354336,
+   "all_tag_update_B": 3032448,
+   "all_switch_B": 17152,
+   "all_scm_B": 102624256,
+   "all_ctc_hit_rate": 0.8490023811478775,
+   "all_proxy_ms": 0.7662603,
+   "steady_dram_B": 142318400,
+   "steady_data_B": 135934848,
+   "steady_tag_probe_B": 3334336,
+   "steady_tag_update_B": 3032064,
+   "steady_switch_B": 17152,
+   "steady_scm_B": 102391296,
+   "steady_ctc_hit_rate": 0.8496933223317888,
+   "steady_proxy_ms": 0.7647178,
+   "end_flush_dram_B": 282112,
+   "end_flush_scm_B": 551808,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.3021494210153454,
+   "steady_vs_best_fixed_pct": 0.30740986327816644
+  },
+  {
+   "policy": "Ours-SWP (reverse)",
+   "k1_k2": "4,4;4,4;1,2;2,2;1,1",
+   "all_dram_B": 142579040,
+   "all_data_B": 136175104,
+   "all_tag_probe_B": 3354336,
+   "all_tag_update_B": 3032448,
+   "all_switch_B": 17152,
+   "all_scm_B": 102624256,
+   "all_ctc_hit_rate": 0.8490023811478775,
+   "all_proxy_ms": 0.7662603,
+   "steady_dram_B": 142318400,
+   "steady_data_B": 135934848,
+   "steady_tag_probe_B": 3334336,
+   "steady_tag_update_B": 3032064,
+   "steady_switch_B": 17152,
+   "steady_scm_B": 102391296,
+   "steady_ctc_hit_rate": 0.8496933223317888,
+   "steady_proxy_ms": 0.7647178,
+   "end_flush_dram_B": 282112,
+   "end_flush_scm_B": 551808,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.3021494210153454,
+   "steady_vs_best_fixed_pct": 0.30740986327816644
   }
  ]
 }

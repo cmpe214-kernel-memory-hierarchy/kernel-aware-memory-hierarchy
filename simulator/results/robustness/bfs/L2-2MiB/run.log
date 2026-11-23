@@ -1,4 +1,4 @@
-$ python3 simulator/ctcsim.py --trace workloads/bfs/bfs_web_google.npz --iters 33 --jobs 2 --reverse-check --out simulator/results/robustness/bfs/L2-2MiB --l2-mb 2
+$ /usr/bin/python3 /home/Shrivaikunth/Downloads/CMPE214KernelProject/kernel-aware-memory-hierarchy/simulator/ctcsim.py --trace /home/Shrivaikunth/Downloads/CMPE214KernelProject/kernel-aware-memory-hierarchy/workloads/bfs/bfs_web_google.npz --iters 33 --jobs 2 --reverse-check --out /home/Shrivaikunth/Downloads/CMPE214KernelProject/kernel-aware-memory-hierarchy/simulator/results/robustness/bfs/L2-2MiB --l2-mb 2
 footprint 24.6 MiB | L2 1024 sets x 16 ways | DRAM-cache lines 37784 (9.2 MiB) | DRAM rows 4723 | CTC sets/way 296
 trace: dynamic (33 iteration traces)
 accesses/iter: K1 10, K2 8
@@ -16,6 +16,8 @@ Ours                   0,0      168.85    134.37     22.13     12.34      0.02  
 Ours (reverse trials)  4,1      155.89    146.71      3.56      2.83      2.79    107.12   +7.83%    0.862
 Ours-SW                4,4      153.57    147.12      3.40      3.05      0.00    107.23   +6.23%    0.855
 Ours-SW (reverse)      4,4      153.57    147.12      3.40      3.05      0.00    107.23   +6.23%    0.855
+Ours-SWP               4,4      153.57    147.12      3.40      3.05      0.00    107.23   +6.23%    0.855
+Ours-SWP (reverse)     4,4      153.57    147.12      3.40      3.05      0.00    107.23   +6.23%    0.855
 
 == STEADY STATE: iterations 5-33 (initial trials excluded) ==
 policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
@@ -30,6 +32,8 @@ Ours                   0,0      168.60    134.14     22.11     12.34      0.02  
 Ours (reverse trials)  4,1      155.60    146.48      3.53      2.81      2.78    106.89   +7.83%    0.860
 Ours-SW                4,4      153.32    146.89      3.39      3.05      0.00    107.01   +6.26%    0.853
 Ours-SW (reverse)      4,4      153.32    146.89      3.39      3.05      0.00    107.01   +6.26%    0.853
+Ours-SWP               4,4      153.32    146.89      3.39      3.05      0.00    107.01   +6.26%    0.853
+Ours-SWP (reverse)     4,4      153.32    146.89      3.39      3.05      0.00    107.01   +6.26%    0.853
 
 == END-OF-RUN FLUSH (dirty L2 lines + dirty CTC tags still resident after the last iteration) ==
 NOT included in the totals above; use --final-flush to charge it
@@ -45,6 +49,8 @@ Ours                        0.60      0.16    0.354%
 Ours (reverse trials)       0.39      0.05    0.251%
 Ours-SW                     0.40      0.06    0.261%
 Ours-SW (reverse)           0.40      0.06    0.261%
+Ours-SWP                    0.40      0.06    0.261%
+Ours-SWP (reverse)          0.40      0.06    0.261%
 Accounting checks: PASSED on every kernel run, every policy (counter identities + conservation)
 
 Ours selected phase pairs (K1,K2) = [(0, 0)]
@@ -58,6 +64,7 @@ Oracle picked (K1,K2) = (1, 2); Best fixed and oracle selected on the steady win
 Flush-only control: both kernels at k=1, with the oracle pair's data-way flushes but no extra tag-cache ways
 Reverse-order phase picks = [(4, 1)] -> DIFFERENT (trial order bias!)
 Ours-SW picks = [(4, 4)]; reverse = [(4, 4)] -> SAME
+Ours-SWP picks = [(4, 4)]; reverse = [(4, 4)] -> SAME
 
 Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
   size   K1 MB    K2 MB
@@ -66,4 +73,4 @@ Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
   2     145.99      0.04
   4     153.27      0.06
 
-Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in simulator/results/robustness/bfs/L2-2MiB/
+Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in /home/Shrivaikunth/Downloads/CMPE214KernelProject/kernel-aware-memory-hierarchy/simulator/results/robustness/bfs/L2-2MiB/

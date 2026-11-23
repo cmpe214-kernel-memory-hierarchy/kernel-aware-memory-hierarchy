@@ -21,7 +21,7 @@ traffic on BFS); the proposed Ours-SWP policy is order-independent and matches t
 configurations, reducing DRAM traffic by up to 2.33% relative to the best fixed allocation and never increasing it.
 On graph coloring (Shweta's trace) it equals the oracle in 4 of 6 configurations (-5.79% at baseline, where a
 flush-only control is +18.4%), the clearest real tag-cache gain. SpMV's large oracle gain is an L2 capacity-cliff
-artifact. Six workloads are final (`docs/FINAL_RESULTS.md`).
+artifact. Seven workloads are final (`docs/FINAL_RESULTS.md`).
 
 The simulator currently supports:
 

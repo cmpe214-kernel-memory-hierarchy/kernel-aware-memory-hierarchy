@@ -144,6 +144,13 @@ oracle in 4 of 6 configurations while the original policy's picks depend on orde
 first phase (where K1 is short) keeps (0,0); re-profiling at each phase picks (1,0) in phases 1-2 and recovers the gain. Ours-SWP is order-independent in all 12
 configurations.
 
+### 3.5 ATAX (final; PolyBench model trace)
+
+Full table in `docs/FINAL_RESULTS.md` section 3.7. The uncoalesced K1 and coalesced K2 prefer different allocations
+((0,1) in most configurations), but because both stream a matrix larger than the DRAM cache the gain is small (-0.04%
+to -0.50%). Every policy, including the original one, finds the oracle pair in all 6 configurations: the iterations are
+identical, so there is no trial-order bias to expose.
+
 ## 4. Limitations
 
 - **Idealised evaluation.** Shadow runs on cloned caches are free; a hardware version (set dueling,

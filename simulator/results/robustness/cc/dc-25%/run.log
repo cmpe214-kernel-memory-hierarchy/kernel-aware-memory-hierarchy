@@ -1,0 +1,72 @@
+$ /usr/bin/python3 /home/codemorpho/Desktop/214/project/kernel-aware-memory-hierarchy/simulator/ctcsim.py --trace /home/codemorpho/Desktop/214/project/kernel-aware-memory-hierarchy/workloads/cc/cc_rmat21.npz --iters 12 --jobs 1 --reverse-check --out /home/codemorpho/Desktop/214/project/kernel-aware-memory-hierarchy/simulator/results/robustness/cc/dc-25% --dc-ratio 0.25
+footprint 86.7 MiB | L2 2048 sets x 16 ways | DRAM-cache lines 88752 (21.7 MiB) | DRAM rows 11094 | CTC sets/way 694
+trace: static (1 iteration traces)
+accesses/iter: K1 31317591, K2 262144
+
+== ALL 12 iterations (ours includes the 4 trial iterations) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0    34840.60  27853.33   4910.22   2076.98      0.06  16616.88   +7.53%  168.616
+Fixed-1                1,1    32399.99  28536.28   2706.89   1156.77      0.05  16879.51   +0.00%  161.479
+Fixed-2                2,2    32788.12  29170.75   2497.76   1119.58      0.03  17101.53   +1.20%  163.478
+Fixed-4                4,4    33440.55  30379.98   2051.69   1008.89      0.00  17435.70   +3.21%  166.711
+Best fixed             1,1    32399.99  28536.28   2706.89   1156.77      0.05  16879.51   +0.00%  161.479
+Per-kernel oracle      1,1    32399.99  28536.28   2706.89   1156.77      0.05  16879.51   +0.00%  161.479
+Ours                   1,1    32722.18  28685.31   2818.38   1217.87      0.62  16922.47   +0.99%  162.676
+Ours (reverse trials)  1,1    32722.39  28685.69   2818.48   1218.02      0.20  16922.47   +1.00%  162.676
+Ours-SW                1,1    32486.67  28689.88   2652.29   1144.45      0.05  16925.86   +0.27%  161.915
+Ours-SW (reverse)      1,1    32486.67  28689.88   2652.29   1144.45      0.05  16925.86   +0.27%  161.915
+Ours-SWP               1,1    32660.01  28997.08   2543.09   1119.79      0.05  17018.56   +0.80%  162.787
+Ours-SWP (reverse)     1,1    32660.01  28997.08   2543.09   1119.79      0.05  17018.56   +0.80%  162.787
+
+== STEADY STATE: iterations 5-12 (initial trials excluded) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0    23227.52  18569.22   3273.57   1384.74      0.00  11077.92   +7.53%  112.412
+Fixed-1                1,1    21600.31  19024.52   1804.60    771.19      0.00  11253.00   +0.00%  107.654
+Fixed-2                2,2    21858.90  19447.33   1665.17    746.39      0.00  11401.02   +1.20%  108.986
+Fixed-4                4,4    22293.70  20253.32   1367.79    672.59      0.00  11623.80   +3.21%  111.141
+Best fixed             1,1    21600.31  19024.52   1804.60    771.19      0.00  11253.00   +0.00%  107.654
+Per-kernel oracle      1,1    21600.31  19024.52   1804.60    771.19      0.00  11253.00   +0.00%  107.654
+Ours                   1,1    21599.84  19024.02   1804.59    771.18      0.05  11253.00   -0.00%  107.652
+Ours (reverse trials)  1,1    21600.29  19024.40   1804.60    771.17      0.12  11253.00   -0.00%  107.654
+Ours-SW                1,1    21600.31  19024.52   1804.60    771.19      0.00  11253.00   +0.00%  107.654
+Ours-SW (reverse)      1,1    21600.31  19024.52   1804.60    771.19      0.00  11253.00   +0.00%  107.654
+Ours-SWP               1,1    21600.31  19024.52   1804.60    771.19      0.00  11253.00   +0.00%  107.654
+Ours-SWP (reverse)     1,1    21600.31  19024.52   1804.60    771.19      0.00  11253.00   +0.00%  107.654
+
+== END-OF-RUN FLUSH (dirty L2 lines + dirty CTC tags still resident after the last iteration) ==
+NOT included in the totals above; use --final-flush to charge it
+policy                   DRAM MB    SCM MB   % of all
+Fixed-0                     3.00      0.00    0.009%
+Fixed-1                     2.08      0.00    0.006%
+Fixed-2                     1.84      0.00    0.006%
+Fixed-4                     1.59      0.00    0.005%
+Best fixed                  2.08      0.00    0.006%
+Per-kernel oracle           2.08      0.00    0.006%
+Ours                        2.08      0.00    0.006%
+Ours (reverse trials)       2.08      0.00    0.006%
+Ours-SW                     2.08      0.00    0.006%
+Ours-SW (reverse)           2.08      0.00    0.006%
+Ours-SWP                    2.08      0.00    0.006%
+Ours-SWP (reverse)          2.08      0.00    0.006%
+Accounting checks: PASSED on every kernel run, every policy (counter identities + conservation)
+
+Ours selected phase pairs (K1,K2) = [(1, 1)]
+Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21
+  2830653760  k1=1 k2=1  T1=2802483808 T2=28169952 S12=0 S21=0
+  2831181920  k1=1 k2=2  T1=2802483808 T2=28416736 S12=262144 S21=19232
+  2831965600  k1=1 k2=4  T1=2802483808 T2=28643424 S12=786432 S21=51936
+  2839644576  k1=1 k2=0  T1=2802483808 T2=37030080 S12=0 S21=130688
+  2864704256  k1=2 k2=1  T1=2836398368 T2=28169952 S12=0 S21=135936
+Oracle picked (K1,K2) = (1, 1); Best fixed and oracle selected on the steady window
+Reverse-order phase picks = [(1, 1)] -> SAME as forward
+Ours-SW picks = [(1, 1)]; reverse = [(1, 1)] -> SAME
+Ours-SWP picks = [(1, 1)]; reverse = [(1, 1)] -> SAME
+
+Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
+  size   K1 MB    K2 MB
+  0   22945.01    282.52
+  1   21385.39    214.92
+  2   21642.10    216.80
+  4   22075.17    218.53
+
+Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in /home/codemorpho/Desktop/214/project/kernel-aware-memory-hierarchy/simulator/results/robustness/cc/dc-25%/

@@ -19,10 +19,10 @@ Values plotted in the figures. Figure 1a and 2: steady-state DRAM traffic relati
 | 1a | BFS | baseline | Ours-SW | 0.32% |
 | 1a | GMean | baseline | Ours-SW | 0.19% |
 | 1a | PageRank | baseline | Ours-SWP (proposed) | -2.30% |
-| 1a | SpMV | baseline | Ours-SWP (proposed) | n/a |
+| 1a | SpMV | baseline | Ours-SWP (proposed) | -62.27% |
 | 1a | Jacobi | baseline | Ours-SWP (proposed) | 0.10% |
 | 1a | BFS | baseline | Ours-SWP (proposed) | 0.32% |
-| 1a | GMean | baseline | Ours-SWP (proposed) | -0.64% |
+| 1a | GMean | baseline | Ours-SWP (proposed) | -22.00% |
 | 1a | PageRank | baseline | Per-kernel oracle | -2.30% |
 | 1a | SpMV | baseline | Per-kernel oracle | -75.02% |
 | 1a | Jacobi | baseline | Per-kernel oracle | 0.00% |
@@ -37,7 +37,7 @@ Values plotted in the figures. Figure 1a and 2: steady-state DRAM traffic relati
 | 1b | Jacobi | baseline | Ours-SW | 0.00 |
 | 1b | BFS | baseline | Ours-SW | 0.00 |
 | 1b | PageRank | baseline | Ours-SWP (proposed) | 0.00 |
-| 1b | SpMV | baseline | Ours-SWP (proposed) | n/a |
+| 1b | SpMV | baseline | Ours-SWP (proposed) | 0.00 |
 | 1b | Jacobi | baseline | Ours-SWP (proposed) | 0.00 |
 | 1b | BFS | baseline | Ours-SWP (proposed) | 0.00 |
 | 2 | PageRank | baseline | Ours, original (fwd) | 0.17% |
@@ -63,11 +63,11 @@ Values plotted in the figures. Figure 1a and 2: steady-state DRAM traffic relati
 | 2 | SpMV | dc-50% | Ours, original (fwd) | 0.43% |
 | 2 | SpMV | write-fetch | Ours, original (fwd) | 0.50% |
 | 2 | SpMV | L2-2MiB | Ours, original (fwd) | 0.01% |
-| 2 | SpMV | baseline | Ours-SWP (proposed) | n/a |
-| 2 | SpMV | dc-25% | Ours-SWP (proposed) | n/a |
-| 2 | SpMV | dc-50% | Ours-SWP (proposed) | n/a |
-| 2 | SpMV | write-fetch | Ours-SWP (proposed) | n/a |
-| 2 | SpMV | L2-2MiB | Ours-SWP (proposed) | n/a |
+| 2 | SpMV | baseline | Ours-SWP (proposed) | -62.27% |
+| 2 | SpMV | dc-25% | Ours-SWP (proposed) | -63.10% |
+| 2 | SpMV | dc-50% | Ours-SWP (proposed) | -67.11% |
+| 2 | SpMV | write-fetch | Ours-SWP (proposed) | -62.28% |
+| 2 | SpMV | L2-2MiB | Ours-SWP (proposed) | 0.00% |
 | 2 | SpMV | baseline | Per-kernel oracle | -75.02% |
 | 2 | SpMV | dc-25% | Per-kernel oracle | -77.34% |
 | 2 | SpMV | dc-50% | Per-kernel oracle | -78.28% |

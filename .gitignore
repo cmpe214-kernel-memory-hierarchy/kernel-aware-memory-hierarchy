@@ -5,3 +5,6 @@ simulator/traces/
 *.pyc
 simulator/libctc.so.srchash
 simulator/libctc.so
+
+# generated connected-components traces (regenerate with workloads/cc/gen_cc_trace.py)
+workloads/cc/*.npz

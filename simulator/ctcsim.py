@@ -172,6 +172,22 @@ def parse_text_trace(path):
     return np.array(a, dtype=np.uint64), np.array(w, dtype=np.uint8)
 
 
+def split_offsets(z, k):
+    """Split <k>_addr/<k>_wr into per-iteration object arrays using <k>_off."""
+    if k + "_off" not in z.files:
+        raise ValueError("trace has offsets for one kernel but not for %s" % k)
+    addr, wr, off = z[k + "_addr"], z[k + "_wr"], np.asarray(z[k + "_off"], np.int64)
+    if (len(off) < 2 or off[0] != 0 or off[-1] != len(addr) or len(addr) != len(wr)
+            or np.any(np.diff(off) < 0)):
+        raise ValueError("%s_off is not a valid offset array for %d accesses" % (k, len(addr)))
+    n = len(off) - 1
+    a_obj, w_obj = np.empty(n, dtype=object), np.empty(n, dtype=object)
+    for i in range(n):
+        a_obj[i] = addr[off[i]:off[i + 1]]
+        w_obj[i] = wr[off[i]:off[i + 1]]
+    return a_obj, w_obj
+
+
 class Trace:
     """One static trace or a sequence of per-iteration K1/K2 traces.
 
@@ -217,7 +233,21 @@ class Trace:
 
     @staticmethod
     def load(path, do_dedupe=True):
+        """Load a trace file in any of the three supported layouts.
+
+        - static: k1_addr, k1_wr, k2_addr, k2_wr are plain arrays (one iteration);
+        - dynamic, object arrays: each element is one iteration's array;
+        - dynamic, offsets: plain arrays plus k1_off/k2_off, where iteration i is
+          [off[i], off[i+1]) (the layout used by the coloring and video traces).
+        Extra fields such as phase/phase_names are ignored.
+        """
         z = np.load(path, allow_pickle=True)
+        if "k1_off" in z.files or "k2_off" in z.files:
+            fields = [split_offsets(z, k) for k in ("k1", "k2")]
+            if len(fields[0][0]) != len(fields[1][0]):
+                raise ValueError("K1 and K2 offsets give different iteration counts (%d vs %d)"
+                                 % (len(fields[0][0]), len(fields[1][0])))
+            return Trace(fields[0][0], fields[0][1], fields[1][0], fields[1][1], do_dedupe)
         return Trace(z["k1_addr"], z["k1_wr"], z["k2_addr"], z["k2_wr"], do_dedupe)
 
     def footprint_bytes(self, line=128):

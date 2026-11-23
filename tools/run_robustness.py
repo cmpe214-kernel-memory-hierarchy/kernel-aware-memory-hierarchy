@@ -32,6 +32,9 @@ WORKLOADS = {
     "jacobi": ("workloads/jacobi/jacobi_768.npz", 12, []),
     "bfs": ("workloads/bfs/bfs_web_google.npz", 33, []),
     "pagerank": ("workloads/pagerank/pagerank.npz", 50, ["--l2-mb", "8"]),
+    # Shweta's traces (3 phases A/B/C, and 4 phases of 12 iterations)
+    "coloring": ("workloads/coloring/coloring.npz", 300, []),
+    "gnn": ("workloads/gnn/gnn_cuda.npz", 48, []),
 }
 
 CONFIGS = [
@@ -40,9 +43,9 @@ CONFIGS = [
     ("dc-25%", ["--dc-ratio", "0.25"], None),
     ("dc-50%", ["--dc-ratio", "0.5"], None),
     ("write-fetch", ["--write-fetch"], None),
-    ("L2-2MiB", ["--l2-mb", "2"], ["spmv", "jacobi", "bfs"]),
+    ("L2-2MiB", ["--l2-mb", "2"], ["spmv", "jacobi", "bfs", "coloring", "gnn"]),
     ("L2-4.5MiB", ["--l2-mb", "4.5"], ["spmv"]),
-    ("L2-8MiB", ["--l2-mb", "8"], ["bfs"]),
+    ("L2-8MiB", ["--l2-mb", "8"], ["bfs", "coloring", "gnn"]),
     ("L2-4MiB", ["--l2-mb", "4"], ["pagerank"]),
     ("L2-16MiB", ["--l2-mb", "16"], ["pagerank"]),
 ]

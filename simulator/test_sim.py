@@ -248,5 +248,36 @@ fo, fk, fp, _ = run_ours_v2(w, dyn, 10, mode="pair", skip_warmup=1, info=info)
 check("warm-up iteration runs the incumbent (4,4) and is not profiled",
       (tuple(fk[0]), info["windows"][0][0]), ((4, 4), 1))
 
+print("Test O: offset-format trace files load exactly like object-array files")
+import os, tempfile
+from ctcsim import run_pair
+with tempfile.TemporaryDirectory() as td:
+    f_obj, f_off = os.path.join(td, "obj.npz"), os.path.join(td, "off.npz")
+    np.savez(f_obj, k1_addr=np.array([x[0][0] for x in it_tr], dtype=object),
+             k1_wr=np.array([x[0][1] for x in it_tr], dtype=object),
+             k2_addr=np.array([x[1][0] for x in it_tr], dtype=object),
+             k2_wr=np.array([x[1][1] for x in it_tr], dtype=object))
+    flat = {}
+    for j, k in enumerate(("k1", "k2")):
+        flat[k + "_addr"] = np.concatenate([x[j][0] for x in it_tr]).astype(np.uint64)
+        flat[k + "_wr"] = np.concatenate([x[j][1] for x in it_tr]).astype(np.uint8)
+        flat[k + "_off"] = np.concatenate([[0], np.cumsum([len(x[j][0]) for x in it_tr])]).astype(np.int64)
+    np.savez(f_off, phase=np.zeros(len(it_tr), np.int64), **flat)
+    t_obj, t_off = Trace.load(f_obj, do_dedupe=False), Trace.load(f_off, do_dedupe=False)
+    check("offset file: same iteration count", t_off.iterations, t_obj.iterations)
+    check("offset file: identical accesses in every iteration",
+          all(np.array_equal(a[j][0], b[j][0]) and np.array_equal(a[j][1], b[j][1])
+              for a, b in zip(t_obj.k, t_off.k) for j in (0, 1)), True)
+    w1, w2 = make_warm(p, t_obj), make_warm(p, t_off)
+    check("offset file: identical traffic for pair (1,2)",
+          bool(np.array_equal(run_pair(w1, t_obj, 1, 2, 10), run_pair(w2, t_off, 1, 2, 10))), True)
+    bad = dict(flat); bad["k2_off"] = flat["k2_off"][:-1]
+    np.savez(f_off, **bad)
+    try:
+        Trace.load(f_off); ok = False
+    except ValueError:
+        ok = True
+    check("offset file: a truncated offset array is rejected", ok, True)
+
 print("\nRESULT:", "ALL TESTS PASSED" if fails == 0 else "%d FAILED" % fails)
 raise SystemExit(1 if fails else 0)

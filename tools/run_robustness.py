@@ -91,6 +91,14 @@ def summarize(workload, cfg, path):
         "ours_pick": fwd, "ours_vs_bf": pct("Ours"),
         "rev_pick": rev, "rev_vs_bf": pct("Ours (reverse trials)"),
         "fwd_rev_same": "yes" if fwd == rev else "NO",
+        "sw_pick": rows.get("Ours-SW", {}).get("k1_k2", ""), "sw_vs_bf": pct("Ours-SW"),
+        "sw_fwd_rev_same": ("" if "Ours-SW" not in rows else
+                            "yes" if rows["Ours-SW"]["k1_k2"] == rows.get("Ours-SW (reverse)", {}).get("k1_k2")
+                            else "NO"),
+        "swp_pick": rows.get("Ours-SWP", {}).get("k1_k2", ""), "swp_vs_bf": pct("Ours-SWP"),
+        "swp_fwd_rev_same": ("" if "Ours-SWP" not in rows else
+                             "yes" if rows["Ours-SWP"]["k1_k2"] == rows.get("Ours-SWP (reverse)", {}).get("k1_k2")
+                             else "NO"),
         "oracle": rows["Per-kernel oracle"]["k1_k2"], "oracle_vs_bf": pct("Per-kernel oracle"),
         "flush_control_vs_bf": pct("Flush-only control"),
         "end_flush_MB": "%.2f" % (rows["Ours"]["end_flush_dram_B"] / MB),

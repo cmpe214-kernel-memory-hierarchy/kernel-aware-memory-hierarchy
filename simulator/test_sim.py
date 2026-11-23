@@ -189,5 +189,64 @@ ctrl = run_flush_control(w, tr, 0, 2, 6)
 check("control(0,2): dirty data lines flushed on k growth", bool(ctrl[1:, 1, IX["switch_dirty_lines"]].sum() > 0), True)
 check("control(0,2): no CTC hits (CTC stays at 0 ways)", int(ctrl[:, :, IX["ctc_hit"]].sum()), 0)
 
+print("Test L: improved policy (same-window) is independent of trial order and keeps the books balanced")
+from ctcsim import run_ours_v2
+random.seed(19)
+it_tr = []
+for it in range(10):                      # dynamic trace: iterations of very different size
+    n1 = random.choice([20, 200, 900]); n2 = random.choice([30, 300])
+    it_tr.append((mk(n1), mk(n2)))
+dyn = Trace(np.array([x[0][0] for x in it_tr], dtype=object), np.array([x[0][1] for x in it_tr], dtype=object),
+            np.array([x[1][0] for x in it_tr], dtype=object), np.array([x[1][1] for x in it_tr], dtype=object),
+            do_dedupe=False)
+p = P(l2_sets=4, num_dc=32, ctc_sets=2, init_k=4, l2_ways=16)
+for ae in (0, 3):
+    w = make_warm(p, dyn)
+    fo, fk, fp, _ = run_ours_v2(w, dyn, 10, mode="sw", order=(0, 1, 2, 4), adapt_every=ae)
+    ro, rk, rp, _ = run_ours_v2(w, dyn, 10, mode="sw", order=(4, 2, 1, 0), adapt_every=ae)
+    check("adapt_every=%d: forward picks == reverse picks" % ae, fp == rp, True)
+    check("adapt_every=%d: forward traffic == reverse traffic" % ae, bool(np.array_equal(fo, ro)), True)
+w = make_warm(p, dyn); info = {}
+run_ours_v2(w, dyn, 10, mode="sw", adapt_every=3, switch_margin=10.0, info=info)
+check("a huge switch margin keeps the incumbent in every phase",
+      all(d.startswith("kept") or d == "best" for d in info["decisions"]) and
+      sum(d.startswith("kept") for d in info["decisions"]) >= 1, True)
+
+print("Test M: Ours-SW reported traffic is exactly the real execution (no profiling traffic leaks in)")
+from ctcsim import run_kernel
+for ae in (0, 3):
+    w = make_warm(p, dyn)
+    out, ks_, picks_, _ = run_ours_v2(w, dyn, 10, mode="sw", adapt_every=ae)
+    s_ = w.clone(); replay = np.zeros_like(out)
+    for it in range(10):                  # replay only the sizes the real cache used
+        kerns = dyn.at(it)
+        replay[it, 0] = run_kernel(s_, int(ks_[it][0]), kerns[0])
+        replay[it, 1] = run_kernel(s_, int(ks_[it][1]), kerns[1])
+    check("adapt_every=%d: output == replay of the executed sizes" % ae, bool(np.array_equal(out, replay)), True)
+tiny = Trace(np.array([0, LINE], np.uint64), np.zeros(2, np.uint8),
+             np.array([2 * LINE], np.uint64), np.zeros(1, np.uint8), do_dedupe=False)
+w = make_warm(p, tiny); info = {}
+_, _, tp, _ = run_ours_v2(w, tiny, 6, mode="sw", info=info)
+check("all candidates tie -> keep the incumbent (4,4), window capped", (tp, info["windows"][0][1] <= 6),
+      ([(4, 4)], True))
+
+print("Test N: pair-aware variant (Ours-SWP) is order-independent and leak-free")
+for ae in (0, 3):
+    w = make_warm(p, dyn)
+    fo, fk, fp, _ = run_ours_v2(w, dyn, 10, mode="pair", order=(0, 1, 2, 4), adapt_every=ae)
+    ro, rk, rp, _ = run_ours_v2(w, dyn, 10, mode="pair", order=(4, 2, 1, 0), adapt_every=ae)
+    check("adapt_every=%d: forward picks == reverse picks" % ae, fp == rp, True)
+    check("adapt_every=%d: forward traffic == reverse traffic" % ae, bool(np.array_equal(fo, ro)), True)
+    s_ = w.clone(); replay = np.zeros_like(fo)
+    for it in range(10):
+        kerns = dyn.at(it)
+        replay[it, 0] = run_kernel(s_, int(fk[it][0]), kerns[0])
+        replay[it, 1] = run_kernel(s_, int(fk[it][1]), kerns[1])
+    check("adapt_every=%d: output == replay of the executed sizes" % ae, bool(np.array_equal(fo, replay)), True)
+w = make_warm(p, dyn); info = {}
+fo, fk, fp, _ = run_ours_v2(w, dyn, 10, mode="pair", skip_warmup=1, info=info)
+check("warm-up iteration runs the incumbent (4,4) and is not profiled",
+      (tuple(fk[0]), info["windows"][0][0]), ((4, 4), 1))
+
 print("\nRESULT:", "ALL TESTS PASSED" if fails == 0 else "%d FAILED" % fails)
 raise SystemExit(1 if fails else 0)

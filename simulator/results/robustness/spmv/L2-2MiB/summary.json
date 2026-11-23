@@ -23,6 +23,34 @@
    1
   ]
  ],
+ "improved_picks": {
+  "Ours-SW": {
+   "picks": [
+    [
+     1,
+     1
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
+  },
+  "Ours-SW (reverse)": {
+   "picks": [
+    [
+     1,
+     1
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
+  }
+ },
+ "profile_iters": 1,
+ "profile_max": 8,
+ "switch_margin": 0.0,
+ "policies": "orig,sw",
  "oracle_pick": [
   1,
   1
@@ -229,6 +257,56 @@
    "end_flush_included": 0,
    "all_vs_best_fixed_pct": 1.9502727086291152,
    "steady_vs_best_fixed_pct": 0.005512587667926461
+  },
+  {
+   "policy": "Ours-SW",
+   "k1_k2": "1,1",
+   "all_dram_B": 81004896,
+   "all_data_B": 79303680,
+   "all_tag_probe_B": 861568,
+   "all_tag_update_B": 834560,
+   "all_switch_B": 5088,
+   "all_scm_B": 54429696,
+   "all_ctc_hit_rate": 0.9366750397486194,
+   "all_proxy_ms": 0.4232331,
+   "steady_dram_B": 53985536,
+   "steady_data_B": 52851712,
+   "steady_tag_probe_B": 576512,
+   "steady_tag_update_B": 557312,
+   "steady_switch_B": 0,
+   "steady_scm_B": 36286464,
+   "steady_ctc_hit_rate": 0.9364398408173633,
+   "steady_proxy_ms": 0.2821,
+   "end_flush_dram_B": 4544,
+   "end_flush_scm_B": 183552,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.026869791755162457,
+   "steady_vs_best_fixed_pct": 0.0
+  },
+  {
+   "policy": "Ours-SW (reverse)",
+   "k1_k2": "1,1",
+   "all_dram_B": 81004896,
+   "all_data_B": 79303680,
+   "all_tag_probe_B": 861568,
+   "all_tag_update_B": 834560,
+   "all_switch_B": 5088,
+   "all_scm_B": 54429696,
+   "all_ctc_hit_rate": 0.9366750397486194,
+   "all_proxy_ms": 0.4232331,
+   "steady_dram_B": 53985536,
+   "steady_data_B": 52851712,
+   "steady_tag_probe_B": 576512,
+   "steady_tag_update_B": 557312,
+   "steady_switch_B": 0,
+   "steady_scm_B": 36286464,
+   "steady_ctc_hit_rate": 0.9364398408173633,
+   "steady_proxy_ms": 0.2821,
+   "end_flush_dram_B": 4544,
+   "end_flush_scm_B": 183552,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.026869791755162457,
+   "steady_vs_best_fixed_pct": 0.0
   }
  ]
 }

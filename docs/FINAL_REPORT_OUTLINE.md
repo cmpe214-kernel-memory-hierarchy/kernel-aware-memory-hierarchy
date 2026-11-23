@@ -34,7 +34,8 @@ Describe:
 - Fixed policies
 - Best fixed policy
 - Per-kernel oracle
-- Proposed adaptive policy
+- Proposed adaptive policy (original, sequential trials)
+- Improved policy Ours-SW: same-window profiling, informative window, switch-cost threshold (`docs/ADAPTIVE_POLICY_IMPROVEMENT.md`); note it is an idealised upper bound (shadow evaluation, set dueling as future work)
 - Reverse trial-order checking
 - Periodic re-profiling
 

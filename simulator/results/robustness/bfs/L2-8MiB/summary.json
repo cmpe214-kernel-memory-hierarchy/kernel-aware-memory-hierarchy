@@ -23,6 +23,34 @@
    0
   ]
  ],
+ "improved_picks": {
+  "Ours-SW": {
+   "picks": [
+    [
+     4,
+     4
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
+  },
+  "Ours-SW (reverse)": {
+   "picks": [
+    [
+     4,
+     4
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
+  }
+ },
+ "profile_iters": 1,
+ "profile_max": 8,
+ "switch_margin": 0.0,
+ "policies": "orig,sw",
  "oracle_pick": [
   1,
   2
@@ -254,6 +282,56 @@
    "end_flush_included": 0,
    "all_vs_best_fixed_pct": 3.5772403304377822,
    "steady_vs_best_fixed_pct": 3.5695420093921033
+  },
+  {
+   "policy": "Ours-SW",
+   "k1_k2": "4,4",
+   "all_dram_B": 137156256,
+   "all_data_B": 131124992,
+   "all_tag_probe_B": 3137760,
+   "all_tag_update_B": 2893504,
+   "all_switch_B": 0,
+   "all_scm_B": 99763072,
+   "all_ctc_hit_rate": 0.8516619668877378,
+   "all_proxy_ms": 0.7403729,
+   "steady_dram_B": 136895616,
+   "steady_data_B": 130884736,
+   "steady_tag_probe_B": 3117760,
+   "steady_tag_update_B": 2893120,
+   "steady_switch_B": 0,
+   "steady_scm_B": 99530112,
+   "steady_ctc_hit_rate": 0.8523915358825072,
+   "steady_proxy_ms": 0.7388304,
+   "end_flush_dram_B": 55936,
+   "end_flush_scm_B": 886656,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 1.8217836741461941,
+   "steady_vs_best_fixed_pct": 1.8383565080915063
+  },
+  {
+   "policy": "Ours-SW (reverse)",
+   "k1_k2": "4,4",
+   "all_dram_B": 137156256,
+   "all_data_B": 131124992,
+   "all_tag_probe_B": 3137760,
+   "all_tag_update_B": 2893504,
+   "all_switch_B": 0,
+   "all_scm_B": 99763072,
+   "all_ctc_hit_rate": 0.8516619668877378,
+   "all_proxy_ms": 0.7403729,
+   "steady_dram_B": 136895616,
+   "steady_data_B": 130884736,
+   "steady_tag_probe_B": 3117760,
+   "steady_tag_update_B": 2893120,
+   "steady_switch_B": 0,
+   "steady_scm_B": 99530112,
+   "steady_ctc_hit_rate": 0.8523915358825072,
+   "steady_proxy_ms": 0.7388304,
+   "end_flush_dram_B": 55936,
+   "end_flush_scm_B": 886656,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 1.8217836741461941,
+   "steady_vs_best_fixed_pct": 1.8383565080915063
   }
  ]
 }

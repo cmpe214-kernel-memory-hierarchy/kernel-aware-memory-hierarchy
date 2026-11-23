@@ -78,6 +78,12 @@ No timing, no bypass policy, no exact CTC sector layout (k ways = k/16 of all ta
 one L2 slice (no per-partition split). Dirty lines still resident at the end of a run are not charged by default;
 their size is always reported ("END-OF-RUN FLUSH" section), and `--final-flush` charges them to the last iteration.
 
+## Improved adaptive policy (Ours-SW)
+`run_ours_v2()` evaluates every candidate size on the same informative profiling window from the same snapshot (shadow
+runs; the real cache keeps the incumbent pair), then applies a switch-cost threshold. It is reported as `Ours-SW` next
+to the original `Ours`. Options: `--policies orig,sw,norm`, `--profile-iters`, `--profile-max`, `--switch-margin`.
+See `docs/ADAPTIVE_POLICY_IMPROVEMENT.md`.
+
 ## Controls and selection
 * **Flush-only control**: when the oracle picks different sizes for K1 and K2, a control row runs both kernels at
   `min(k1,k2)` with the oracle's L2 data-way flushes but no extra CTC ways (`--no-flush-control` skips it). If it

@@ -45,12 +45,36 @@
    "decisions": [
     "best"
    ]
+  },
+  "Ours-SWP": {
+   "picks": [
+    [
+     1,
+     4
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
+  },
+  "Ours-SWP (reverse)": {
+   "picks": [
+    [
+     1,
+     4
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
   }
  },
  "profile_iters": 1,
  "profile_max": 8,
+ "skip_warmup": 1,
+ "shadow_warm": 1,
  "switch_margin": 0.0,
- "policies": "orig,sw",
+ "policies": "orig,sw,pair",
  "oracle_pick": [
   0,
   2
@@ -332,6 +356,56 @@
    "end_flush_included": 0,
    "all_vs_best_fixed_pct": 0.17026420169143516,
    "steady_vs_best_fixed_pct": 0.14697406340057637
+  },
+  {
+   "policy": "Ours-SWP",
+   "k1_k2": "1,4",
+   "all_dram_B": 46402880,
+   "all_data_B": 45471232,
+   "all_tag_probe_B": 498656,
+   "all_tag_update_B": 426720,
+   "all_switch_B": 6272,
+   "all_scm_B": 27552128,
+   "all_ctc_hit_rate": 0.9376385654028702,
+   "all_proxy_ms": 0.2311094,
+   "steady_dram_B": 19667040,
+   "steady_data_B": 19280896,
+   "steady_tag_probe_B": 225792,
+   "steady_tag_update_B": 157568,
+   "steady_switch_B": 2784,
+   "steady_scm_B": 9827328,
+   "steady_ctc_hit_rate": 0.9366788714193409,
+   "steady_proxy_ms": 0.0921699,
+   "end_flush_dram_B": 4384,
+   "end_flush_scm_B": 235776,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": -41.96088005859586,
+   "steady_vs_best_fixed_pct": -63.100684438040346
+  },
+  {
+   "policy": "Ours-SWP (reverse)",
+   "k1_k2": "1,4",
+   "all_dram_B": 46402880,
+   "all_data_B": 45471232,
+   "all_tag_probe_B": 498656,
+   "all_tag_update_B": 426720,
+   "all_switch_B": 6272,
+   "all_scm_B": 27552128,
+   "all_ctc_hit_rate": 0.9376385654028702,
+   "all_proxy_ms": 0.2311094,
+   "steady_dram_B": 19667040,
+   "steady_data_B": 19280896,
+   "steady_tag_probe_B": 225792,
+   "steady_tag_update_B": 157568,
+   "steady_switch_B": 2784,
+   "steady_scm_B": 9827328,
+   "steady_ctc_hit_rate": 0.9366788714193409,
+   "steady_proxy_ms": 0.0921699,
+   "end_flush_dram_B": 4384,
+   "end_flush_scm_B": 235776,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": -41.96088005859586,
+   "steady_vs_best_fixed_pct": -63.100684438040346
   }
  ]
 }

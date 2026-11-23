@@ -140,7 +140,12 @@ The fix was validated using:
 - Randomized differential testing;
 - Forward and reverse trial-order comparisons.
 
-## 5. Current Simulator Conclusion
+## 5. Simulator Conclusion (before the November 21-22 changes)
+
+> **Status: historical.** Sections 5 and "PageRank 50-Iteration Validation" describe the state before the accounting
+> checks, the pycachesim cross-check and the improved policies. They remain accurate for what they tested. The current
+> validation evidence is section 6; current policy results are in `docs/ADAPTIVE_POLICY_IMPROVEMENT.md` and
+> `docs/FINAL_RESULTS.md`.
 
 The simulator core passed the available hand-checked and randomized differential tests.
 
@@ -170,7 +175,7 @@ Compared with the best fixed policy, Ours reduced steady-state DRAM traffic by a
 
 The reverse-order run also selected `(K1,K2) = (0,1)`. Its steady-state DRAM traffic was 31,611.71 MB, only 0.10 MB different from the forward run.
 
-This confirms that the adaptive policy selected the same configuration regardless of trial order for this PageRank workload.
+This confirms that the adaptive policy selected the same configuration regardless of trial order for this PageRank workload **at a 4 MiB L2**. With the 8 MiB L2 used for the final PageRank results, the original policy's forward and reverse picks differ (`(1,2)` vs `(0,1)`); see `docs/ADAPTIVE_POLICY_IMPROVEMENT.md`. The 4 MiB result is reproduced exactly by the current simulator (robustness configuration `L2-4MiB`, best fixed 31,680.50 MB).
 
 The forward results are stored in:
 

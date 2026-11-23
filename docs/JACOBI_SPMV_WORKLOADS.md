@@ -42,6 +42,12 @@ The second kernel performs `x = 0.1*x + 0.9*y`. It is intentionally streaming, p
 
 ## Model-generated trace validation and initial results
 
+> **Status: historical results.** The observations below use the original adaptive policy. The questions they raise
+> have since been answered: the Jacobi forward/reverse difference was trial-order bias, fixed by same-window
+> profiling (`docs/ADAPTIVE_POLICY_IMPROVEMENT.md`), and the SpMV `(0,2)` oracle gain is an L2 capacity-cliff
+> artifact reproduced by the flush-only control (`docs/ROBUSTNESS_AND_CONTROLS.md`). Current numbers:
+> `docs/FINAL_RESULTS.md`. The workload design sections above remain current.
+
 Run generator and simulator compatibility tests with:
 
 ```bash
@@ -127,6 +133,9 @@ env -u LD_LIBRARY_PATH MPLCONFIGDIR=/tmp/cmpe214-matplotlib \
 Each committed result directory contains `summary.csv`, `summary.json`, `ours_iterations.csv`, `traffic.png`, and `run.log`.
 
 ### Hardware-trace results
+
+> **Status: historical.** These hardware-trace results use the original adaptive policy. They have not yet been
+> rerun with Ours-SW/Ours-SWP and the flush-only control (the raw NVBit traces are not in the repository).
 
 The table reports modeled DRAM traffic over the steady-state window, iterations 5-12, relative to the best fixed policy. Negative percentages mean less traffic.
 

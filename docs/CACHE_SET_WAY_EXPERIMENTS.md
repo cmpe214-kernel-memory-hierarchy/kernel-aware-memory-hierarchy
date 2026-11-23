@@ -32,6 +32,13 @@ RESULT: ALL TESTS PASSED
 
 ## PageRank Experiment
 
+> **Status: historical results.** The numbers in this section were produced before the improved policies
+> (Ours-SW, Ours-SWP), the steady-window selection of best fixed and oracle, and the accounting checks. They are kept
+> for reference. The current cache-way results are produced by `tools/run_pagerank_cache_matrix.sh` into
+> `simulator/results/cacheway/` and summarised in `simulator/results/figures/report_tables.md` and
+> `docs/FINAL_RESULTS.md`. Best-fixed traffic is unchanged by these changes (the 16-way value, 2,690.22 MB, is
+> reproduced exactly); the adaptive picks are what changed.
+
 The PageRank trace contains 50 dynamic iteration traces generated from the Web-Google graph.
 
 The experiments used:
@@ -68,7 +75,7 @@ The values below are steady-state DRAM traffic for iterations 5–50.
 - Trial-order sensitivity remains in the adaptive policy.
 - These are functional simulator traffic results, not direct hardware speedup measurements.
 
-### Stored Results
+### Stored Results (historical)
 
 ```text
 simulator/results/pagerank_50_8mb_8way/
@@ -99,6 +106,9 @@ With an 8 MiB L2, both working sets fit after warm-up and the steady-state
 baseline becomes zero. An 8 MiB experiment requires larger traces.
 
 ## Reproducing the Experiments
+
+The current version of the matrix writes to `simulator/results/cacheway/pagerank_50_8mb_{8,16,32}way/` and reports
+all policies. `tools/run_all_experiments.sh` runs it as step 5.
 
 From the repository root:
 

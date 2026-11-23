@@ -146,6 +146,21 @@ class RefSim:
                     e[0] = e[2] = 0
         self.k = nk
 
+    def flush_all(self):
+        """End-of-run flush: dirty L2 data lines, then dirty CTC tag entries."""
+        for s in range(self.sets):
+            for w in range(self.ways - self.k):
+                e = self.l2[s][w]
+                if e[0] and e[2]:
+                    e[2] = 0
+                    self._mem_wb(e[1])
+        for s in range(self.ctc_sets):
+            for w in range(self.k):
+                e = self.ctc[s][w]
+                if e[0] and e[2]:
+                    e[2] = 0
+                    self.st[IX["tag_update"]] += self.tagb
+
     def dirty_profile(self):
         d = [0] * self.ways; c = [0] * self.ways
         for s in range(self.sets):

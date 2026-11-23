@@ -1,0 +1,62 @@
+$ python3 simulator/ctcsim.py --trace workloads/bfs/bfs_web_google.npz --iters 33 --jobs 2 --reverse-check --out simulator/results/robustness/bfs/L2-2MiB --l2-mb 2
+footprint 24.6 MiB | L2 1024 sets x 16 ways | DRAM-cache lines 37784 (9.2 MiB) | DRAM rows 4723 | CTC sets/way 296
+trace: dynamic (33 iteration traces)
+accesses/iter: K1 10, K2 8
+
+== ALL 33 iterations (ours includes the 4 trial iterations) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0      168.87    134.37     22.14     12.36      0.00    101.22  +16.82%    0.885
+Fixed-1                1,1      144.56    136.09      4.70      3.78      0.00    102.37   +0.00%    0.809
+Fixed-2                2,2      146.29    138.49      4.22      3.58      0.00    103.75   +1.19%    0.819
+Fixed-4                4,4      153.57    147.12      3.40      3.05      0.00    107.23   +6.23%    0.855
+Best fixed             1,1      144.56    136.09      4.70      3.78      0.00    102.37   +0.00%    0.809
+Per-kernel oracle      1,2      144.51    136.05      4.69      3.77      0.00    102.36   -0.04%    0.809
+Flush-only control     1*       144.83    136.08      4.68      3.77      0.29    102.48   +0.18%    0.810
+Ours                   0,0      168.85    134.37     22.13     12.34      0.02    101.22  +16.80%    0.885
+Ours (reverse trials)  4,1      155.89    146.71      3.56      2.83      2.79    107.12   +7.83%    0.862
+
+== STEADY STATE: iterations 5-33 (initial trials excluded) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0      168.59    134.14     22.11     12.34      0.00    101.00  +16.83%    0.883
+Fixed-1                1,1      144.30    135.86      4.67      3.76      0.00    102.14   +0.00%    0.808
+Fixed-2                2,2      146.03    138.26      4.20      3.58      0.00    103.53   +1.20%    0.818
+Fixed-4                4,4      153.32    146.89      3.39      3.05      0.00    107.01   +6.26%    0.853
+Best fixed             1,1      144.30    135.86      4.67      3.76      0.00    102.14   +0.00%    0.808
+Per-kernel oracle      1,2      144.25    135.83      4.66      3.75      0.00    102.13   -0.04%    0.807
+Flush-only control     1*       144.56    135.85      4.66      3.75      0.29    102.26   +0.18%    0.809
+Ours                   0,0      168.60    134.14     22.11     12.34      0.02    101.00  +16.84%    0.883
+Ours (reverse trials)  4,1      155.60    146.48      3.53      2.81      2.78    106.89   +7.83%    0.860
+
+== END-OF-RUN FLUSH (dirty L2 lines + dirty CTC tags still resident after the last iteration) ==
+NOT included in the totals above; use --final-flush to charge it
+policy                   DRAM MB    SCM MB   % of all
+Fixed-0                     0.60      0.16    0.354%
+Fixed-1                     0.43      0.12    0.298%
+Fixed-2                     0.43      0.10    0.291%
+Fixed-4                     0.40      0.06    0.261%
+Best fixed                  0.43      0.12    0.298%
+Per-kernel oracle           0.47      0.14    0.325%
+Flush-only control          0.42      0.11    0.289%
+Ours                        0.60      0.16    0.354%
+Ours (reverse trials)       0.39      0.05    0.251%
+Accounting checks: PASSED on every kernel run, every policy (counter identities + conservation)
+
+Ours selected phase pairs (K1,K2) = [(0, 0)]
+Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21
+  0  k1=0 k2=0  T1=0 T2=0 S12=0 S21=0
+  1312  k1=0 k2=1  T1=0 T2=0 S12=0 S21=1312
+  6240  k1=0 k2=2  T1=0 T2=0 S12=0 S21=6240
+  11584  k1=1 k2=1  T1=11584 T2=0 S12=0 S21=0
+  12704  k1=1 k2=2  T1=11584 T2=0 S12=0 S21=1120
+Oracle picked (K1,K2) = (1, 2); Best fixed and oracle selected on the steady window
+Flush-only control: both kernels at k=1, with the oracle pair's data-way flushes but no extra tag-cache ways
+Reverse-order phase picks = [(4, 1)] -> DIFFERENT (trial order bias!)
+
+Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
+  size   K1 MB    K2 MB
+  0     168.56      0.02
+  1     144.27      0.03
+  2     145.99      0.04
+  4     153.27      0.06
+
+Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in simulator/results/robustness/bfs/L2-2MiB/

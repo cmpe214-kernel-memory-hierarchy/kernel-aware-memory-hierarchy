@@ -133,6 +133,25 @@ class Sim {
       }
   }
 
+  // End-of-run flush: write back every dirty L2 data line (through the normal
+  // write-back path: tag lookup, DRAM-cache hit -> DRAM write, miss -> SCM
+  // write-around), then write back every dirty CTC tag entry (one tag update
+  // each). Lines stay valid but become clean. Charged to the ordinary buckets;
+  // the driver measures it as a separate delta on a cloned state.
+  void flush_all() {
+    int dw = ways - k;
+    for (u64 s = 0; s < sets; s++)
+      for (int w = 0; w < dw; w++) {
+        size_t i = (size_t)(s * ways + w);
+        if (l2_val[i] && l2_dirty[i]) { l2_dirty[i] = 0; mem_writeback(l2_tag[i]); }
+      }
+    for (u64 s = 0; s < ctc_sets; s++)
+      for (int w = 0; w < k; w++) {
+        size_t i = (size_t)(s * ways + w);
+        if (c_val[i] && c_dirty[i]) { c_dirty[i] = 0; st[S_TAG_UPDATE] += tag_bytes; }
+      }
+  }
+
   int k;
   u64 st[S_N];
 
@@ -252,6 +271,7 @@ int sim_get_k(void* h) { return ((Sim*)h)->k; }
 void sim_run(void* h, const u64* a, const u8* w, u64 n) { ((Sim*)h)->run(a, w, n); }
 void sim_stats(void* h, u64* out) { for (int i = 0; i < S_N; i++) out[i] = ((Sim*)h)->st[i]; }
 void sim_dirty_profile(void* h, u32* d, u32* c) { ((Sim*)h)->dirty_profile(d, c); }
+void sim_flush_all(void* h) { ((Sim*)h)->flush_all(); }
 int sim_nstats() { return S_N; }
 int sim_nparams() { return P_N; }
 }

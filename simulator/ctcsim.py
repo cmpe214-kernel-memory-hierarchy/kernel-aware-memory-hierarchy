@@ -33,15 +33,52 @@ PARAM_NAMES = ["l2_sets", "l2_ways", "line", "dc_line", "num_dc", "row_lines", "
 # ----------------------------------------------------------------------------- library
 _LIB = None
 
+BUILD_RECIPE = "g++ -O2 -std=c++11 -shared -fPIC; clean env v3"
+
+# Variables that make the system g++ build against, or embed a run path to, another
+# toolchain's libraries (e.g. a GCC 4.5.1 install exported in ~/.bashrc). LD_RUN_PATH in
+# particular is baked into libctc.so as RUNPATH, after which the library loads that
+# toolchain's old libstdc++.so.6 even when LD_LIBRARY_PATH is unset.
+_TOOLCHAIN_VARS = ("LD_LIBRARY_PATH", "LD_RUN_PATH", "LIBRARY_PATH", "LD_PRELOAD", "CPATH",
+                   "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "GCC_EXEC_PREFIX", "COMPILER_PATH")
+
+
+def _build_env():
+    env = dict(os.environ)
+    for v in _TOOLCHAIN_VARS:
+        env.pop(v, None)
+    return env
+
+
 def _lib():
     global _LIB
     if _LIB is not None:
         return _LIB
     so = os.path.join(HERE, "libctc.so")
     src = os.path.join(HERE, "ctc_core.cpp")
-    if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
+    # Rebuild unless the stamp file says this exact libctc.so was built from this exact
+    # source with this build recipe. Hashing the library itself catches a prebuilt or
+    # git-restored libctc.so that is newer than the source but was built from old code.
+    import hashlib
+    stamp = so + ".srchash"
+    sha = lambda b: hashlib.sha1(b).hexdigest()
+    with open(src, "rb") as f:
+        src_hash = sha(f.read() + BUILD_RECIPE.encode())
+    so_hash = None
+    if os.path.exists(so):
+        with open(so, "rb") as f:
+            so_hash = sha(f.read())
+    recorded = open(stamp).read().split() if os.path.exists(stamp) else []
+    if recorded != [src_hash, str(so_hash)]:
         cxx = "/usr/bin/g++" if os.path.exists("/usr/bin/g++") else (shutil.which("g++") or "g++")
-        subprocess.check_call([cxx, "-O2", "-std=c++11", "-shared", "-fPIC", "-o", so, src])
+        tmp = "%s.%d.tmp" % (so, os.getpid())
+        subprocess.check_call([cxx, "-O2", "-std=c++11", "-shared", "-fPIC", "-o", tmp, src],
+                              env=_build_env())
+        os.replace(tmp, so)               # atomic: parallel workers never load a half-written file
+        with open(so, "rb") as f:
+            so_hash = sha(f.read())
+        with open(stamp, "w") as f:
+            f.write("%s %s\n" % (src_hash, so_hash))
     L = ctypes.CDLL(so)
     L.sim_new.restype = ctypes.c_void_p
     L.sim_new.argtypes = [ctypes.POINTER(ctypes.c_longlong)]
@@ -56,6 +93,7 @@ def _lib():
     L.sim_stats.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint64)]
     L.sim_dirty_profile.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32),
                                     ctypes.POINTER(ctypes.c_uint32)]
+    L.sim_flush_all.argtypes = [ctypes.c_void_p]
     assert L.sim_nstats() == NS and L.sim_nparams() == len(PARAM_NAMES), "core/driver mismatch"
     _LIB = L
     return L
@@ -101,6 +139,10 @@ class Sim:
         d = (ctypes.c_uint32 * ways)(); c = (ctypes.c_uint32 * ways)()
         _lib().sim_dirty_profile(self.h, d, c)
         return list(d), list(c)
+
+    def flush_all(self):
+        """Write back all dirty L2 data lines and dirty CTC tag entries."""
+        _lib().sim_flush_all(self.h)
 
     def __del__(self):
         try:
@@ -200,12 +242,80 @@ def build_params(footprint, l2_bytes=4 << 20, l2_ways=DEFAULT_L2_WAYS,
             tag_bytes, init_k, write_fetch, dirty_in_tag]
 
 # ----------------------------------------------------------------------------- running
+# ----------------------------------------------------------------------------- accounting checks
+class AccountingError(RuntimeError):
+    """A traffic counter identity failed: the simulator's numbers cannot be trusted."""
+
+
+def check_accounting(d, params, where="", flush=False):
+    """Check counter identities on a stats delta `d` (any span of simulation).
+
+    Every byte bucket must be explained by the event counters that produce it.
+    Raises AccountingError (never stripped by python -O). `flush=True` relaxes
+    the one identity an end-of-run flush legitimately breaks: write-backs
+    without a triggering L2 miss.
+    """
+    P = dict(zip(PARAM_NAMES, params))
+    line, dcl, tagb = P["line"], P["dc_line"], P["tag_bytes"]
+    g = lambda n: int(d[IX[n]])
+    l2_miss = g("l2_rd_miss") + g("l2_wr_miss")
+    fills = g("l2_rd_miss") + (g("l2_wr_miss") if P["write_fetch"] else 0)
+    wbs = g("wb_dc_hit") + g("wb_dc_miss")
+    dirty_victim_rd = g("dram_data_rd") - line * g("dc_hit")
+    checks = [
+        ("no negative counter", bool((np.asarray(d) >= 0).all())),
+        ("accesses == L2 hits + misses",
+         g("accesses") == g("l2_rd_hit") + g("l2_rd_miss") + g("l2_wr_hit") + g("l2_wr_miss")),
+        ("DRAM-cache lookups == L2 fills", g("dc_hit") + g("dc_miss") == fills),
+        ("tag lookups == DC lookups + write-backs",
+         g("ctc_hit") + g("ctc_miss") == g("dc_hit") + g("dc_miss") + wbs),
+        ("tag probe bytes == tag_bytes x CTC misses", g("tag_probe") == tagb * g("ctc_miss")),
+        ("SCM read bytes == dc_line x DC misses", g("scm_rd") == dcl * g("dc_miss")),
+        ("DRAM data write == fills + write-back hits",
+         g("dram_data_wr") == dcl * g("dc_miss") + line * g("wb_dc_hit")),
+        ("dirty-victim DRAM reads == their SCM writes",
+         dirty_victim_rd >= 0 and dirty_victim_rd == g("scm_wr") - line * g("wb_dc_miss")),
+        ("switch data bytes == line x dirty lines", g("switch_data") == line * g("switch_dirty_lines")),
+        ("switch tag bytes == tag_bytes x dirty tags", g("switch_tag") == tagb * g("switch_dirty_tags")),
+        ("switch SCM writes <= switch data", g("switch_scm_wr") <= g("switch_data")
+         and g("switch_scm_wr") % line == 0),
+    ]
+    if not flush:
+        checks.append(("write-backs <= L2 misses", wbs <= l2_miss))
+    bad = [name for name, ok in checks if not ok]
+    if bad:
+        raise AccountingError("accounting check failed%s: %s | %s" % (
+            (" (" + where + ")") if where else "", "; ".join(bad),
+            {n: int(v) for n, v in zip(STAT_NAMES, d) if v}))
+
+
+def check_conservation(sim, start_stats, out, where=""):
+    """Per-kernel deltas must add up to the state's total change (nothing lost or double counted)."""
+    total = sim.stats() - start_stats
+    summed = out.sum(axis=(0, 1))
+    if not np.array_equal(total, summed):
+        diff = {n: int(t - u) for n, t, u in zip(STAT_NAMES, total, summed) if t != u}
+        raise AccountingError("conservation check failed (%s): state total - sum of deltas = %s" % (where, diff))
+
+
+def end_flush_delta(sim):
+    """Traffic an end-of-run flush would add, measured on a clone (the state itself is untouched)."""
+    c = sim.clone()
+    before = c.stats()
+    c.flush_all()
+    d = c.stats() - before
+    check_accounting(d, sim.params, "end-of-run flush", flush=True)
+    return d
+
+
 def run_kernel(sim, k, kern):
     """Switch to CTC size k (cost goes to the switch counters), replay one kernel, return stats delta."""
     before = sim.stats()
     sim.set_k(k)
     sim.run(*kern)
-    return sim.stats() - before
+    d = sim.stats() - before
+    check_accounting(d, sim.params, "k=%d, %d accesses" % (k, len(kern[0])))
+    return d
 
 
 def dram_noswitch(d):
@@ -221,13 +331,47 @@ def make_warm(params, trace):
     return s
 
 
-def run_pair(warm, trace, k1, k2, n_iter):
+def run_flush_control(warm, trace, k1, k2, n_iter, info=None):
+    """Control for a (k1,k2) pair: reproduce its L2 data-way flushes without its tag-cache benefit.
+
+    Both kernels run at base = min(k1,k2) CTC ways. Wherever the real pair grows the CTC
+    (base -> larger k before a kernel), the control switches to that k and straight back to
+    base, which flushes exactly the same data ways (dirty lines written back, charged to the
+    switch bucket) but leaves the extra CTC ways empty. If this control matches the pair's
+    traffic, the pair's gain comes from flushing L2 ways, not from caching more tags.
+    """
+    base = min(k1, k2)
     s = warm.clone()
+    start = s.stats()
+    out = np.zeros((n_iter, 2, NS), dtype=np.int64)
+    for it in range(n_iter):
+        kerns = trace.at(it)
+        for j, (k_this, k_prev) in enumerate(((k1, k2), (k2, k1))):
+            before = s.stats()
+            if k_this > base and (it > 0 or j > 0) and k_prev < k_this:
+                s.set_k(k_this)          # flush the same data ways the real switch would
+            s.set_k(base)
+            s.run(*kerns[j])
+            d = s.stats() - before
+            check_accounting(d, s.params, "flush control k=%d" % base)
+            out[it, j] = d
+    check_conservation(s, start, out, "flush control %d,%d" % (k1, k2))
+    if info is not None:
+        info["end_flush"] = end_flush_delta(s)
+    return out
+
+
+def run_pair(warm, trace, k1, k2, n_iter, info=None):
+    s = warm.clone()
+    start = s.stats()
     out = np.zeros((n_iter, 2, NS), dtype=np.int64)
     for it in range(n_iter):
         kerns = trace.at(it)
         out[it, 0] = run_kernel(s, k1, kerns[0])
         out[it, 1] = run_kernel(s, k2, kerns[1])
+    check_conservation(s, start, out, "pair %d,%d" % (k1, k2))
+    if info is not None:
+        info["end_flush"] = end_flush_delta(s)
     return out
 
 
@@ -242,7 +386,7 @@ def est_switch(profile, kfrom, kto, line_bytes, tag_bytes):
     return 0
 
 
-def run_ours(warm, trace, n_iter, order=SIZES, sizes=SIZES, adapt_every=0):
+def run_ours(warm, trace, n_iter, order=SIZES, sizes=SIZES, adapt_every=0, info=None):
     """Adaptive policy with independent profiling trials.
 
     Each candidate CTC size is measured from the same cache-state snapshot
@@ -256,6 +400,7 @@ def run_ours(warm, trace, n_iter, order=SIZES, sizes=SIZES, adapt_every=0):
 
     # Actual execution state.
     s = warm.clone()
+    start = s.stats()
 
     out = np.zeros((n_iter, 2, NS), dtype=np.int64)
     ks = np.zeros((n_iter, 2), dtype=np.int64)
@@ -341,6 +486,9 @@ def run_ours(warm, trace, n_iter, order=SIZES, sizes=SIZES, adapt_every=0):
             out[it, 1] = run_kernel(s, k2, kerns[1])
             ks[it] = (k1, k2)
 
+    check_conservation(s, start, out, "ours order=%s" % (tuple(order),))
+    if info is not None:
+        info["end_flush"] = end_flush_delta(s)
     return out, ks, picks, tables
 
 
@@ -348,11 +496,12 @@ def _task(t):
     params, path, do_dedupe, kind, n_iter, a, b, adapt_every = t
     trace = Trace.load(path, do_dedupe)
     warm = make_warm(params, trace)
+    info = {}
     if kind == "pair":
-        return kind, (a, b), run_pair(warm, trace, a, b, n_iter)
+        return kind, (a, b), run_pair(warm, trace, a, b, n_iter, info=info), info["end_flush"]
     order = tuple(a)
-    out, ks, picks, tables = run_ours(warm, trace, n_iter, order=order, adapt_every=adapt_every)
-    return kind, order, (out, ks, picks, tables)
+    out, ks, picks, tables = run_ours(warm, trace, n_iter, order=order, adapt_every=adapt_every, info=info)
+    return kind, order, (out, ks, picks, tables), info["end_flush"]
 
 # ----------------------------------------------------------------------------- reporting
 def window(arr, start, line=None):
@@ -390,6 +539,14 @@ def main():
     ap.add_argument("--no-dedupe", action="store_true")
     ap.add_argument("--bw-gbps", type=float, default=320.0, help="bandwidth for the time proxy")
     ap.add_argument("--reverse-check", action="store_true", help="also run trials in reverse order")
+    ap.add_argument("--select-window", choices=("steady", "all"), default="steady",
+                    help="window used to pick Best fixed and the oracle (default: steady, the window "
+                         "the comparison is reported on; falls back to all when there is no steady window)")
+    ap.add_argument("--no-flush-control", action="store_true",
+                    help="skip the flush-only control run for the oracle pair")
+    ap.add_argument("--final-flush", action="store_true",
+                    help="charge an end-of-run flush of dirty L2 lines and CTC tags to the last iteration "
+                         "(its size is always reported either way)")
     ap.add_argument("--adapt-every", type=int, default=0,
                     help="re-profile Ours every N iterations; 0 keeps the original one-time selection")
     a = ap.parse_args()
@@ -412,6 +569,7 @@ def main():
     print("trace: %s (%d iteration traces)" % ("dynamic" if trace.dynamic else "static", trace.iterations))
     print("accesses/iter: K1 %d, K2 %d" % (len(trace.at(0)[0][0]), len(trace.at(0)[1][0])))
 
+    _lib()        # build/load the core once here, before any worker processes start
     tasks = [(params, a.trace, not a.no_dedupe, "pair", a.iters, k1, k2, a.adapt_every)
              for k1 in SIZES for k2 in SIZES]
     tasks.append((params, a.trace, not a.no_dedupe, "ours", a.iters, list(SIZES), 0, a.adapt_every))
@@ -423,32 +581,52 @@ def main():
     else:
         results = [_task(t) for t in tasks]
 
-    pairs = {key: arr for kind, key, arr in results if kind == "pair"}
-    ours = [(key, r) for kind, key, r in results if kind == "ours"]
+    flush = {}
+    for kind, key, r, fl in results:
+        flush[(kind, key)] = fl
+        if a.final_flush:
+            arr = r if kind == "pair" else r[0]
+            arr[-1, 1] += fl      # last kernel of the last iteration: in both windows
+    pairs = {key: arr for kind, key, arr, _ in results if kind == "pair"}
+    ours = [(key, r) for kind, key, r, _ in results if kind == "ours"]
     trial = len(SIZES)
 
-    def row(name, arr, ks_desc, picks=None):
+    def row(name, arr, ks_desc, fl=None):
         r = {"policy": name, "k1_k2": ks_desc}
         for wname, st in (("all", 0), ("steady", trial)):
             m = metrics(window(arr, st), a.bw_gbps)
             for kk, vv in m.items():
                 r["%s_%s" % (wname, kk)] = vv
+        fm = metrics(fl, a.bw_gbps)
+        r["end_flush_dram_B"] = fm["dram_B"]
+        r["end_flush_scm_B"] = fm["scm_B"]
+        r["end_flush_included"] = int(a.final_flush)
         return r
 
     rows = []
     for s in SIZES:
-        rows.append(row("Fixed-%d" % s, pairs[(s, s)], "%d,%d" % (s, s)))
-    best_fixed_k = min(SIZES, key=lambda s: metrics(window(pairs[(s, s)], 0), a.bw_gbps)["dram_B"])
-    rows.append(row("Best fixed", pairs[(best_fixed_k, best_fixed_k)], "%d,%d" % (best_fixed_k, best_fixed_k)))
-    orc = min(pairs, key=lambda p: metrics(window(pairs[p], 0), a.bw_gbps)["dram_B"])
-    rows.append(row("Per-kernel oracle", pairs[orc], "%d,%d" % orc))
+        rows.append(row("Fixed-%d" % s, pairs[(s, s)], "%d,%d" % (s, s), flush[("pair", (s, s))]))
+    sel_start = trial if (a.select_window == "steady" and a.iters > trial) else 0
+    sel_name = "steady" if sel_start else "all"
+    best_fixed_k = min(SIZES, key=lambda s: metrics(window(pairs[(s, s)], sel_start), a.bw_gbps)["dram_B"])
+    rows.append(row("Best fixed", pairs[(best_fixed_k, best_fixed_k)], "%d,%d" % (best_fixed_k, best_fixed_k),
+                    flush[("pair", (best_fixed_k, best_fixed_k))]))
+    orc = min(pairs, key=lambda p: metrics(window(pairs[p], sel_start), a.bw_gbps)["dram_B"])
+    rows.append(row("Per-kernel oracle", pairs[orc], "%d,%d" % orc, flush[("pair", orc)]))
+    if orc[0] != orc[1] and not a.no_flush_control:
+        trace_c = Trace.load(a.trace, not a.no_dedupe)
+        info_c = {}
+        carr = run_flush_control(make_warm(params, trace_c), trace_c, orc[0], orc[1], a.iters, info=info_c)
+        if a.final_flush:
+            carr[-1, 1] += info_c["end_flush"]
+        rows.append(row("Flush-only control", carr, "%d*" % min(orc), info_c["end_flush"]))
     (order, (oarr, oks, opicks, otables)) = ours[0]
     pick_desc = ";".join("%d,%d" % p for p in opicks)
-    rows.append(row("Ours", oarr, pick_desc))
+    rows.append(row("Ours", oarr, pick_desc, flush[("ours", order)]))
     if a.reverse_check:
         (rorder, (rarr, rks, rpicks, rtables)) = ours[1]
         rpick_desc = ";".join("%d,%d" % p for p in rpicks)
-        rows.append(row("Ours (reverse trials)", rarr, rpick_desc))
+        rows.append(row("Ours (reverse trials)", rarr, rpick_desc, flush[("ours", rorder)]))
 
     bf_all = [r for r in rows if r["policy"] == "Best fixed"][0]
     for r in rows:
@@ -491,11 +669,23 @@ def main():
                    r[w + "_scm_B"] / MB,
                    pct_text,
                    r[w + "_proxy_ms"]))
+    print("\n== END-OF-RUN FLUSH (dirty L2 lines + dirty CTC tags still resident after the last iteration) ==")
+    print("%s" % ("INCLUDED in the totals above (--final-flush)" if a.final_flush else
+                  "NOT included in the totals above; use --final-flush to charge it"))
+    print("%-22s %9s %9s %10s" % ("policy", "DRAM MB", "SCM MB", "% of all"))
+    for r in rows:
+        tot = r["all_dram_B"] if a.final_flush else r["all_dram_B"] + r["end_flush_dram_B"]
+        print("%-22s %9.2f %9.2f %9s" % (r["policy"], r["end_flush_dram_B"] / MB, r["end_flush_scm_B"] / MB,
+                                         "N/A" if tot == 0 else "%.3f%%" % (100.0 * r["end_flush_dram_B"] / tot)))
+    print("Accounting checks: PASSED on every kernel run, every policy (counter identities + conservation)")
     print("\nOurs selected phase pairs (K1,K2) = %s" % (opicks,))
     print("Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21")
     for t in otables[-1][:5]:
         print("  %d  k1=%d k2=%d  T1=%d T2=%d S12=%d S21=%d" % (t[0], t[2], t[3], t[4], t[5], t[6], t[7]))
-    print("Oracle picked (K1,K2) = %s" % (orc,))
+    print("Oracle picked (K1,K2) = %s; Best fixed and oracle selected on the %s window" % (orc, sel_name))
+    if any(r["policy"] == "Flush-only control" for r in rows):
+        print("Flush-only control: both kernels at k=%d, with the oracle pair's data-way flushes but no extra"
+              " tag-cache ways" % min(orc))
     if a.reverse_check:
         print("Reverse-order phase picks = %s -> %s" % (rpicks, "SAME as forward" if rpicks == opicks else "DIFFERENT (trial order bias!)"))
     print("\nPer-kernel DRAM traffic by fixed CTC size, steady state (MB):")
@@ -518,8 +708,9 @@ def main():
                          sw / MB, (d1[IX["tag_probe"]] + d2[IX["tag_probe"]]) / MB])
     with open(os.path.join(a.out, "summary.json"), "w") as f:
         json.dump({"params": P, "footprint_B": fp, "trace_dynamic": trace.dynamic,
-                   "adapt_every": a.adapt_every, "ours_picks": opicks, "oracle_pick": orc,
-                   "best_fixed": best_fixed_k, "rows": rows}, f, indent=1)
+                   "adapt_every": a.adapt_every, "final_flush": a.final_flush,
+                   "accounting_checks": "passed", "ours_picks": opicks, "oracle_pick": orc,
+                   "best_fixed": best_fixed_k, "select_window": sel_name, "rows": rows}, f, indent=1)
     try:
         import matplotlib; matplotlib.use("Agg")
         import matplotlib.pyplot as plt

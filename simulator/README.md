@@ -75,4 +75,18 @@ trial order is biasing the result (the proposal's "trial order could bias the pi
 
 ## Limitations
 No timing, no bypass policy, no exact CTC sector layout (k ways = k/16 of all tags is the proposal's simplification),
-one L2 slice (no per-partition split), traffic of dirty lines still resident at the end of a run is not flushed.
+one L2 slice (no per-partition split). Dirty lines still resident at the end of a run are not charged by default;
+their size is always reported ("END-OF-RUN FLUSH" section), and `--final-flush` charges them to the last iteration.
+
+## Controls and selection
+* **Flush-only control**: when the oracle picks different sizes for K1 and K2, a control row runs both kernels at
+  `min(k1,k2)` with the oracle's L2 data-way flushes but no extra CTC ways (`--no-flush-control` skips it). If it
+  matches the oracle, the oracle's gain comes from flushing, not tag caching. See `docs/ROBUSTNESS_AND_CONTROLS.md`.
+* **Selection window**: Best fixed and the oracle are picked on the steady window, the one Ours is compared on
+  (`--select-window all` restores the old all-iterations selection).
+* `libctc.so` is built automatically and is not tracked by git.
+
+## Built-in checks
+Every kernel run is checked against counter identities (`check_accounting`) and every policy run against
+conservation (`check_conservation`); a failure stops the run with `AccountingError`. The L2 can be checked
+against the third-party simulator pycachesim with `tools/check_l2_pycachesim.py` (see `docs/SIMULATOR_VALIDATION.md`).

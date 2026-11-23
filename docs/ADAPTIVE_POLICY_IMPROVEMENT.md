@@ -53,7 +53,7 @@ Ours-SW misses PageRank's per-kernel gain for two reasons, and Ours-SWP fixes bo
 
 The informative-window rule, the incumbent rule and the switch-cost threshold are the same as for Ours-SW.
 
-Results in section 3 use the shadow warm-up. PageRank is final; SpMV, Jacobi and BFS are preliminary until rerun on
+Results in section 3 use the shadow warm-up. PageRank and SpMV are final; Jacobi and BFS are preliminary until rerun on
 the VM (status table in `docs/FINAL_RESULTS.md`).
 
 ### Caveat: an idealised upper bound
@@ -111,17 +111,19 @@ the cause.)
 8 ways and at 16 MiB. The original policy loses 4-90% with re-profiling because each re-profile runs real trial
 iterations at every size.
 
-### 3.2 SpMV, Jacobi, BFS (preliminary)
+### 3.2 SpMV (final, 6 configurations)
+
+Full table in `docs/FINAL_RESULTS.md` section 3.2. Ours-SWP is order-independent in all 6 configurations and gives
+-62% to -67% where the oracle gives -75% to -78%, and 0.00% at 2 MiB L2. The flush-only control beats the oracle in
+every configuration with a gain (also on the NVBit trace: -19.89% vs -19.87%), so this is the L2 capacity-cliff
+artifact (`docs/ROBUSTNESS_AND_CONTROLS.md`), not a tag-cache benefit. Ours and Ours-SW stay within +0.54% of best fixed.
+
+### 3.3 Jacobi, BFS (preliminary)
 
 | Workload | Oracle | Ours fwd / rev | Ours-SW | Ours-SWP |
 |---|---:|---|---:|---:|
-| SpMV | -75.02%\* | +0.15% / +0.13% | +0.13% | -62.27%\* |
 | Jacobi | +0.00% | +0.14% / +0.78% | +0.10% | +0.10% |
 | BFS | -0.01% | +18.83% / +2.17% | +0.32% | +0.32% |
-
-\* L2 capacity-cliff artifact (`docs/ROBUSTNESS_AND_CONTROLS.md`): the flush-only control reproduces the gain, and at
-2 MiB L2 Ours-SWP equals best fixed. With the warm-up Ours-SWP measures long enough to exploit the cliff; it is not a
-tag-cache benefit.
 
 BFS's frontier grows from a few vertices to most of the graph, so one early decision can be wrong: Ours-SWP is +6.26%
 at 2 MiB and +1.84% at 8 MiB L2 (preliminary). Re-profiling every 8 levels reduces 2 MiB to +1.49%.

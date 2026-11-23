@@ -11,9 +11,9 @@ reproduce the final numbers exactly.
 | Workload | Status | Source of the numbers |
 |---|---|---|
 | **PageRank** | **final** (November 22, 2026): 6 robustness configurations, cache-way 8/16/32 ways, 2 re-profiling runs | VM runs, committed under `simulator/results/{robustness/pagerank,cacheway,policy/pagerank_*}` |
-| SpMV | to finalise | preliminary run with the current code (section 3.2) |
-| Jacobi | to finalise | preliminary run with the current code (section 3.2) |
-| BFS | to finalise | preliminary run with the current code (section 3.2) |
+| **SpMV** | **final** (November 22, 2026): 6 robustness configurations; input-size sweep; NVBit flush-only control | VM runs, committed under `simulator/results/robustness/{spmv,spmv_size}` and `simulator/results/spmv_nvbit_control` |
+| Jacobi | to finalise | preliminary run with the current code (section 3.3) |
+| BFS | to finalise | preliminary run with the current code (section 3.3) |
 
 ## 1. Setup
 
@@ -31,7 +31,7 @@ reproduce the final numbers exactly.
 | # | Claim | Evidence | Status |
 |---|---|---|---|
 | C1 | The simulator's accounting is correct and its L2 matches an independent simulator. | Accounting identities checked on every kernel run of every policy; L2 hits, misses and dirty evictions match pycachesim exactly (5 trace configurations, 60 random caches); hand-checked and C++ vs Python randomized tests. `docs/SIMULATOR_VALIDATION.md` section 6 | final |
-| C2 | SpMV's large oracle gain (-75%) is an L2 capacity-cliff artifact, not a tag-cache benefit. | A flush-only control with no extra CTC ways reproduces it (-77.9%); the gain appears only when the footprint (4.4 MiB) is just above the 4 MiB L2 and is 0% at 2 MiB L2 and at other input sizes. `docs/ROBUSTNESS_AND_CONTROLS.md` | SpMV to confirm |
+| C2 | SpMV's large oracle gain (-75%) is an L2 capacity-cliff artifact, not a tag-cache benefit. | A flush-only control with no extra CTC ways reproduces it (-77.9%); the gain appears only when the footprint (4.4 MiB) is just above the 4 MiB L2 and is 0% at 2 MiB L2 and at other input sizes. `docs/ROBUSTNESS_AND_CONTROLS.md`; NVBit hardware trace: control -19.89% vs oracle -19.87% | **confirmed** (model and NVBit traces) |
 | C3 | PageRank has a real per-kernel opportunity. | Oracle beats best fixed in 8 of 9 configurations (up to -2.33%); the flush-only control never does (+0.00% to +3.05%). K1 prefers 0 CTC ways (2,369 vs 2,439 MB at k=1), K2 prefers 1 or more (321 vs 258 MB). | **final** |
 | C4 | The original adaptive policy is trial-order dependent. | PageRank: forward and reverse candidate order pick different pairs in 8 of 9 configurations, and forward order misses the oracle in 8 of 9 (up to +2.31% vs best fixed). Cause: each candidate is profiled on a different iteration. BFS (preliminary): forward order loses 16.8-18.8% in every configuration. | **final** for PageRank |
 | C5 | Ours-SWP (same-window, pair-aware profiling with shadow warm-up) is order-independent and finds PageRank's best per-kernel allocation. | PageRank: identical forward/reverse picks in 9 of 9 configurations, and within 0.01 percentage points of the oracle in all 9 (e.g. baseline -2.30% vs best fixed, oracle -2.30%); never worse than best fixed. Ours-SW, which estimates mixed pairs instead of measuring them, regresses by up to +2.30%. | **final** for PageRank |
@@ -88,19 +88,41 @@ runs real trial iterations at each size, including 4 CTC ways, which costs PageR
 
 (The oracle itself beats best fixed in 8 of the 9 configurations; in the ninth, 16 MiB L2, best fixed is already optimal.)
 
-### 3.2 SpMV, Jacobi, BFS (preliminary, to be finalised on the VM)
+### 3.2 SpMV (final)
+
+4 MiB L2, 12 iterations, steady state relative to best fixed. Source:
+`simulator/results/robustness/robustness_spmv.md`.
+
+| Config | Best fixed | Oracle | Flush-only control | Ours fwd / rev | Ours-SW | **Ours-SWP** |
+|---|---|---:|---:|---|---:|---:|
+| baseline | (2,2) 50.84 MB | (0,2) -75.02% | -77.90% | (2,0) +0.15% / +0.13% | (2,0) +0.13% | **(1,4) -62.27%** |
+| DRAM cache 25% | (2,2) 50.83 MB | (0,2) -77.34% | -81.04% | (2,0) +0.16% / +0.15% | (2,0) +0.15% | **(1,4) -63.10%** |
+| DRAM cache 50% | (2,2) 50.30 MB | (0,2) -78.28% | -80.92% | (4,0) +0.43% / +0.28% | (4,0) +0.41% | **(1,4) -67.11%** |
+| write-fetch | (1,1) 50.86 MB | (0,2) -75.03% | -77.91% | (1,0) +0.50% / +0.48% | (1,0) +0.54% | **(1,4) -62.28%** |
+| L2 2 MiB | (1,1) 51.48 MB | (1,1) +0.00% | - | (1,1) +0.01% / +0.01% | (1,1) +0.00% | **(1,1) +0.00%** |
+| L2 4.5 MiB | footprint fits in L2: 0 MB DRAM traffic for every policy | | | | | |
+
+- **The gain is the capacity-cliff artifact (C2), not a tag-cache benefit.** The flush-only control, which adds no
+  CTC ways and only flushes L2 data ways, beats the oracle in all four configurations where there is a gain. The gain
+  disappears when the L2 is below the cliff (2 MiB: 0.00%), when the footprint fits (4.5 MiB: no traffic), and at
+  other input sizes (`simulator/results/robustness/spmv_size/`).
+- **Confirmed on the NVBit hardware trace** (Shri, `simulator/results/spmv_nvbit_control/`): best fixed (0,0)
+  47.05 MiB, oracle (0,1) -19.87%, flush-only control -19.89%. The control again matches the oracle.
+- Ours-SWP is order-independent in all 6 configurations and captures most of the artifact gain (-62% to -67% vs the
+  oracle's -75% to -78%); it picks (1,4) rather than the oracle's (0,2). Since the gain itself is an artifact, this gap
+  is not investigated further. Ours and Ours-SW lose up to 0.54%.
+- **For the report:** present SpMV as the control experiment that shows why a flush-only control is needed, not as
+  evidence for the CTC.
+
+### 3.3 Jacobi, BFS (preliminary, to be finalised on the VM)
 
 Preliminary runs with the current code (shadow warm-up), baseline configuration; robustness ranges in brackets.
 
 | Workload | Best fixed | Oracle | Ours fwd / rev | Ours-SW | Ours-SWP |
 |---|---|---:|---|---:|---:|
-| SpMV | (2,2) 50.84 MB | (0,2) -75.02%\* | (2,0) +0.15% / +0.13% | (2,0) +0.13% | (1,4) -62.27%\* [-67.11% to +0.00%] |
 | Jacobi | (2,2) 80.54 MB | (2,2) +0.00% | (2,1) +0.14% / (1,2) +0.78% | (4,4) +0.10% | (4,4) +0.10% [+0.00% to +0.10%] |
 | BFS | (2,2) 135.31 MB | (2,4) -0.01% | (0,0) +18.83% / (4,1) +2.17% | (4,4) +0.32% | (4,4) +0.32% [+0.18% to +6.26%] |
 
-\* SpMV: the gain comes from the L2 capacity-cliff effect (C2), which the flush-only control reproduces; with the
-shadow warm-up Ours-SWP measures long enough to exploit it. At 2 MiB L2 (no cliff) Ours-SWP equals best fixed. Report it
-as the artifact, not as a tag-cache benefit.
 
 ## 4. Figures
 
@@ -131,8 +153,8 @@ Draft captions are in `docs/FINAL_REPORT_OUTLINE.md`.
 1. **Functional traffic model.** No timing; results are DRAM/SCM traffic, not execution time.
 2. **Model-generated traces.** All four workloads use Python models of the kernels. For Jacobi and SpMV, NVBit hardware
    traces match the model's access counts but not its ordering, and with the hardware traces best fixed changes (for
-   example Jacobi `(0,0)` instead of `(2,2)`). The hardware-trace runs have not been repeated with the current
-   policies.
+   example Jacobi `(0,0)` instead of `(2,2)`). The SpMV hardware trace was rerun with the flush-only control
+   (confirms C2); the hardware-trace runs have not been repeated with Ours-SW/Ours-SWP.
 3. **Two kernels per iteration.** PageRank's `dangling` and `gather` kernels are merged into K1.
 4. **Idealised profiling.** Shadow evaluation on cloned caches is free; a set-dueling implementation would add sampling
    noise and cost. The hardware-realistic design is in `docs/SET_DUELING_DESIGN.md` (future work).
@@ -143,7 +165,7 @@ Draft captions are in `docs/FINAL_REPORT_OUTLINE.md`.
 
 ## 7. Finalising each workload
 
-Run from the repository root on the VM. After each workload: compare with section 3.2, run
+Run from the repository root on the VM. After each workload: compare with section 3.3, run
 `env -u LD_LIBRARY_PATH python3 tools/make_figures.py`, commit that workload's result folders, move its rows to a
 "final" section and update the status table at the top.
 
@@ -184,7 +206,7 @@ done
 
 `tools/run_all_experiments.sh` runs everything in one go; use it at the end to confirm the whole pipeline.
 
-Optional, if time allows: rerun the Jacobi and SpMV NVBit hardware traces with the current policies (Shri), and add the
+Optional, if time allows: rerun the Jacobi NVBit hardware trace with the current policies (the SpMV flush-only control is done), and add the
 graph-coloring and video workloads if they arrive, through `tools/run_robustness.py`.
 
 ## 8. How the earlier work fits in the report

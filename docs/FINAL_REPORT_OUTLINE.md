@@ -87,7 +87,7 @@ Record:
 
 ## 9. PageRank Results
 
-Use `docs/FINAL_RESULTS.md` sections 3.1-3.2 (claims C3, C5) and the cache-way matrix from
+Use `docs/FINAL_RESULTS.md` sections 3.1-3.3 (claims C3, C5) and the cache-way matrix from
 `simulator/results/cacheway/` (`fig_cacheway`). Add the 8-way, 16-way, and 32-way cache results.
 
 Discuss:

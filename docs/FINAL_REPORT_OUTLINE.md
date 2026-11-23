@@ -115,6 +115,12 @@ Use `docs/FINAL_RESULTS.md` sections 3.5-3.6. Graph coloring is the strongest ev
 order. GNN has a smaller real gain (-2.45%) that needs phase-aligned re-profiling (-2.29%); its 8 MiB L2 case is a
 failure case for the limitations section. State how the traces were generated once Shweta confirms.
 
+## 11b. Testing the Pattern (connected components, collaborative filtering)
+
+Use `docs/FINAL_RESULTS.md` section 3.8. Present it as a pre-registered test: the prediction was written before each
+run, and both outcomes are reported (connected components: no gain; collaborative filtering: right direction, at most
+0.44%). It answers the obvious question "can you tell in advance which workloads benefit?" honestly: not reliably.
+
 ## 12. SpMV Results
 
 Add the SpMV results and discuss the best fixed, adaptive, and oracle policies.

@@ -17,6 +17,9 @@ reproduce the final numbers exactly.
 | **Graph coloring** | **final** (November 23, 2026; trace by Shweta): 6 robustness configurations, 3 re-profiling runs | VM runs, committed under `simulator/results/robustness/coloring` and `simulator/results/policy/coloring_*` |
 | **GNN** | **final** (November 23, 2026; trace by Shweta): 6 robustness configurations, 3 re-profiling runs | VM runs, committed under `simulator/results/robustness/gnn` and `simulator/results/policy/gnn_*` |
 | **ATAX** | **final** (November 23, 2026; PolyBench model trace, `workloads/atax/`): 6 robustness configurations | VM runs, committed under `simulator/results/robustness/atax` |
+| **Connected components** | **final** (November 23, 2026; model trace, `workloads/cc/`): 6 robustness configurations | VM runs, committed under `simulator/results/robustness/cc` (trace regenerated, not committed) |
+| **Collaborative filtering** | **final** (November 23, 2026; model trace, `workloads/cf/`): 6 robustness configurations | VM runs, committed under `simulator/results/robustness/cf` (trace regenerated, not committed) |
+| Hash join | code ready (`workloads/hashjoin/`); VM run pending | - |
 | Video | not used: footprint 0.6 MiB, read-only, fits in L2 (no DRAM traffic); a larger-frame trace was requested | - |
 
 ## 1. Setup
@@ -38,7 +41,7 @@ reproduce the final numbers exactly.
 | C2 | SpMV's large oracle gain (-75%) is an L2 capacity-cliff artifact, not a tag-cache benefit. | A flush-only control with no extra CTC ways reproduces it (-77.9%); the gain appears only when the footprint (4.4 MiB) is just above the 4 MiB L2 and is 0% at 2 MiB L2 and at other input sizes. `docs/ROBUSTNESS_AND_CONTROLS.md`; NVBit hardware trace: control -19.89% vs oracle -19.87% | **confirmed** (model and NVBit traces) |
 | C3 | PageRank, graph coloring and GNN have a real per-kernel opportunity. | Coloring: oracle -4.1% to -9.9% in 5 of 6 configurations while the flush-only control is +11.1% to +31.3%. GNN: oracle -2.2% to -2.5% in 4 of 6, control +0.3%. PageRank: oracle beats best fixed in 8 of 9 configurations (up to -2.33%); the flush-only control never does (+0.00% to +3.05%). K1 prefers 0 CTC ways (2,369 vs 2,439 MB at k=1), K2 prefers 1 or more (321 vs 258 MB). | **final** |
 | C4 | The original adaptive policy is trial-order dependent. | PageRank: forward and reverse candidate order pick different pairs in 8 of 9 configurations, and forward order misses the oracle in 8 of 9 (up to +2.31% vs best fixed). Cause: each candidate is profiled on a different iteration. BFS: forward and reverse differ in 6 of 6 configurations and forward order loses 16.8-18.8% in every one; Jacobi: they differ in 3 of 5; coloring: 6 of 6 (forward +7.1% to +19.4%). | **final** |
-| C5 | Ours-SWP (same-window, pair-aware profiling with shadow warm-up) is order-independent and finds PageRank's best per-kernel allocation. | PageRank: identical forward/reverse picks in 9 of 9 configurations, and within 0.01 percentage points of the oracle in all 9 (e.g. baseline -2.30% vs best fixed, oracle -2.30%); never worse than best fixed. Ours-SW, which estimates mixed pairs instead of measuring them, regresses by up to +2.30%. Order-independent on all 7 workloads (all 44 tested configurations: PageRank 9, SpMV 6, Jacobi 5, BFS 6, coloring 6, GNN 6, ATAX 6). Graph coloring: equals the oracle in 4 of 6 configurations (baseline -5.79%); ATAX: in 6 of 6 (-0.04% to -0.50%). | **final** |
+| C5 | Ours-SWP (same-window, pair-aware profiling with shadow warm-up) is order-independent and finds PageRank's best per-kernel allocation. | PageRank: identical forward/reverse picks in 9 of 9 configurations, and within 0.01 percentage points of the oracle in all 9 (e.g. baseline -2.30% vs best fixed, oracle -2.30%); never worse than best fixed. Ours-SW, which estimates mixed pairs instead of measuring them, regresses by up to +2.30%. Order-independent on all 9 workloads (all 56 tested configurations: PageRank 9, SpMV 6, Jacobi 5, BFS 6, coloring 6, GNN 6, ATAX 6, connected components 6, collaborative filtering 6). Graph coloring: equals the oracle in 4 of 6 configurations (baseline -5.79%); ATAX, connected components and collaborative filtering: in 6 of 6. | **final** |
 | C6 | Without re-profiling, a single early decision can be wrong when behaviour changes later. | BFS: Ours-SWP +6.26% at 2 MiB and +1.84% at 8 MiB L2 with one decision; re-profiling every 8 levels reduces 2 MiB to +1.49% and 8 MiB to +1.01%, but does not beat best fixed (the oracle itself gains at most 0.04%). Coloring at 8 MiB L2: +0.15% with one decision vs oracle -9.94%; re-profiling every 30 iterations gives -7.05%. GNN: one decision finds no gain (+0.00% vs oracle -2.45%); re-profiling at each phase (every 12) gives -2.29%. PageRank does not need re-profiling: with it, Ours-SWP picks the oracle pair in every phase (8 ways, 16 MiB). | **final** |
 
 ## 3. Main results
@@ -249,6 +252,53 @@ y = A^T (A x) on a 2080x2080 float matrix (16.5 MiB), 20 iterations, static trac
   modulo-indexed L2 (a power-of-two row stride would; real GPUs hash set indices). Reason in `workloads/atax/README.md`.
 
 
+### 3.8 Testing the pattern: connected components and collaborative filtering (final; model traces)
+
+After PageRank, graph coloring and GNN showed per-kernel gains, two more workloads were chosen to test whether the gain
+can be predicted from the access pattern. The prediction for each was written into its generator before the first run
+(`workloads/cc/gen_cc_trace.py`, `workloads/cf/gen_cf_trace.py`) and the results are reported whatever they show.
+
+**Connected components** (label propagation on a Graph500-style R-MAT graph: scale 21, 2,097,152 vertices, 16,429,066
+directed edges; 12 iterations, static trace). K1 gathers neighbour labels (8 MiB label array: bigger than L2, smaller
+than the DRAM cache); K2 streams both label arrays. Prediction: a per-kernel gain that the flush-only control does not
+reproduce. Source: `simulator/results/robustness/robustness_cc.md`.
+
+| Config | Best fixed | Oracle | Ours fwd / rev | Ours-SW | **Ours-SWP** |
+|---|---|---:|---|---:|---:|
+| baseline | (1,1) 19,600.48 MB | (1,1) +0.00% | (1,1) -0.00% / (1,1) -0.00% | (1,1) +0.00% | **(1,1) +0.00%** |
+| DRAM cache 25% | (1,1) 21,600.31 MB | (1,1) +0.00% | (1,1) -0.00% / (1,1) -0.00% | (1,1) +0.00% | **(1,1) +0.00%** |
+| DRAM cache 50% | (1,1) 18,193.13 MB | (1,1) +0.00% | (1,1) -0.00% / (1,1) -0.00% | (1,1) +0.00% | **(1,1) +0.00%** |
+| write-fetch | (1,1) 19,794.48 MB | (1,4) -0.01% | (1,1) -0.00% / (1,1) -0.00% | (1,1) +0.00% | **(1,4) -0.01%** |
+| L2 2 MiB | (1,1) 23,645.24 MB | (1,1) +0.00% | (1,1) -0.00% / (1,1) -0.00% | (1,1) +0.00% | **(1,1) +0.00%** |
+| L2 8 MiB | (1,1) 13,609.92 MB | (1,1) +0.00% | (1,1) -0.01% / (1,1) +0.00% | (1,1) +0.00% | **(1,1) +0.00%** |
+
+- **Prediction failed: no per-kernel opportunity** (oracle at most -0.01%). K1 issues 31,383,127 accesses per iteration
+  and K2 262,144 (0.8%), so K2's allocation cannot move the total; the best allocation is K1's, (1,1), for both.
+
+**Collaborative filtering** (ALS-style matrix factorisation on a synthetic user-item graph: 262,144 users with 32 MiB of
+factors, 8,192 items with 1 MiB; about 1.9 M ratings; 12 iterations, static trace). K1 updates users by gathering item
+factors (small, fits in L2); K2 updates items by gathering user factors (large). Prediction: K1 picks fewer CTC ways than
+K2, the oracle beats best fixed, and the flush-only control does not reproduce the gain. Source:
+`simulator/results/robustness/robustness_cf.md`.
+
+| Config | Best fixed | Oracle | Flush-only control | Ours fwd / rev | Ours-SW | **Ours-SWP** |
+|---|---|---:|---:|---|---:|---:|
+| baseline | (2,2) 2,900.37 MB | (2,4) -0.08% | +0.07% | (2,4) -0.08% / (2,4) -0.08% | (2,4) -0.08% | **(2,4) -0.08%** |
+| DRAM cache 25% | (2,2) 3,204.98 MB | (2,4) -0.04% | +0.07% | (2,4) -0.04% / (2,4) -0.04% | (2,4) -0.04% | **(2,4) -0.04%** |
+| DRAM cache 50% | (2,2) 2,719.84 MB | (1,2) -0.00% | +0.18% | (1,2) -0.00% / (1,2) -0.00% | (1,2) -0.00% | **(1,2) -0.00%** |
+| write-fetch | (2,2) 3,566.84 MB | (1,4) -0.10% | +0.16% | (1,4) -0.10% / (1,4) -0.10% | (1,4) -0.10% | **(1,4) -0.10%** |
+| L2 2 MiB | (2,2) 3,179.97 MB | (2,4) -0.44% | +0.03% | (2,4) -0.44% / (2,4) -0.44% | (2,4) -0.44% | **(2,4) -0.44%** |
+| L2 8 MiB | (1,1) 2,558.39 MB | (1,1) +0.00% | - | (1,1) -0.00% / (1,1) +0.00% | (1,1) +0.00% | **(1,1) +0.00%** |
+
+- **Prediction holds in direction, not in size.** K1 picks fewer ways than K2 in 5 of 6 configurations, and the
+  flush-only control never reproduces the gain (+0.03% to +0.18%); but the oracle gains at most 0.44%.
+- In both workloads every policy, including the original one, picks the oracle pair in both orders: the iterations
+  are identical, so there is no trial-order bias to expose.
+
+**What this shows.** A description of the access pattern ("irregular gathers over a working set bigger than L2")
+did not reliably predict a per-kernel gain: one prediction failed and one held only weakly. Large gains remain specific
+to graph coloring, PageRank and GNN. Ours-SWP matched the oracle in all 12 configurations of the two tests.
+
 ## 4. Figures
 
 Produced by `tools/make_figures.py` in `simulator/results/figures/` (PNG for slides, PDF for the report):
@@ -279,8 +329,8 @@ Draft captions are in `docs/FINAL_REPORT_OUTLINE.md`.
 
 1. **Functional traffic model.** No timing; results are DRAM/SCM traffic, not execution time.
 2. **Model-generated traces.** PageRank, BFS, Jacobi and SpMV use Python models of the kernels; how the graph-coloring
-   and GNN traces were generated (model or NVBit) is to be confirmed with Shweta. ATAX is a model of the PolyBench/GPU
-   kernels (`workloads/atax/README.md`). For Jacobi and SpMV, NVBit hardware
+   and GNN traces were generated (model or NVBit) is to be confirmed with Shweta. ATAX, connected components and
+   collaborative filtering are model traces from generators in `workloads/` (each README states the model). For Jacobi and SpMV, NVBit hardware
    traces match the model's access counts but not its ordering, and with the hardware traces best fixed changes (for
    example Jacobi `(0,0)` instead of `(2,2)`). The SpMV hardware trace was rerun with the flush-only control
    (confirms C2); the hardware-trace runs have not been repeated with Ours-SW/Ours-SWP.
@@ -291,12 +341,14 @@ Draft captions are in `docs/FINAL_REPORT_OUTLINE.md`.
    (BFS: +6.26% at 2 MiB and +1.84% at 8 MiB L2; coloring at 8 MiB: +0.15% vs oracle -9.94%; GNN: no gain vs oracle
    -2.45%). Phase-aligned re-profiling recovers most of it (BFS +1.49%/+1.01%, coloring -7.05%, GNN -2.29%). PageRank
    is not affected.
+6. **Workload diversity.** Two of the nine workloads use the same graph (web-Google), connected components uses a
+   synthetic R-MAT graph; the video trace could not be used (it fits in L2); SpMV's default size sits on the L2 capacity
+   cliff (shown, not hidden, by the size sweep).
 7. **Footprint just inside L2 (GNN at 8 MiB).** When the whole footprint barely fits in L2, any CTC way pushes it out;
    a first-phase window does not see this and Ours-SWP picks (1,1), +1020% (+132% with re-profiling) on a 12.95 MB
    baseline. A guard that keeps k = 0 when L2 misses are near zero would avoid it (not implemented).
-6. **Workload diversity.** Two of the seven workloads use the same graph; the video trace could not be used (it fits in
-   L2); SpMV's default size sits on the L2 capacity
-   cliff (shown, not hidden, by the size sweep).
+8. **Predicting the opportunity.** Per-kernel gains could not be predicted reliably from a description of the access
+   pattern (section 3.8); the evaluation shows where they occur, not a rule for which workloads will have them.
 
 ## 7. Finalising each workload
 
@@ -346,6 +398,16 @@ done
 ```bash
 python3 workloads/atax/gen_atax_trace.py
 env -u LD_LIBRARY_PATH python3 tools/run_robustness.py --workloads atax --jobs 2 --force
+```
+
+**Connected components and collaborative filtering** (model traces, regenerated rather than committed; run one sweep at
+a time with `--jobs 1`: the connected-components trace needs a lot of memory and took 30-40 min on the VM):
+
+```bash
+python3 workloads/cc/gen_cc_trace.py
+env -u LD_LIBRARY_PATH python3 tools/run_robustness.py --workloads cc --jobs 1 --force
+python3 workloads/cf/gen_cf_trace.py
+env -u LD_LIBRARY_PATH python3 tools/run_robustness.py --workloads cf --jobs 1 --force
 ```
 
 **Graph coloring and GNN** (about 3 min; Shweta's traces, re-saved losslessly with `tools/convert_trace.py`, which

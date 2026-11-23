@@ -151,6 +151,13 @@ Full table in `docs/FINAL_RESULTS.md` section 3.7. The uncoalesced K1 and coales
 to -0.50%). Every policy, including the original one, finds the oracle pair in all 6 configurations: the iterations are
 identical, so there is no trial-order bias to expose.
 
+### 3.6 Connected components and collaborative filtering (final; model traces)
+
+Two workloads chosen to test whether the gain can be predicted (`docs/FINAL_RESULTS.md` section 3.8). Connected
+components has no per-kernel opportunity (oracle at most -0.01%: K2 is 0.8% of the accesses); collaborative filtering
+leans the predicted way (K1 fewer ways than K2 in 5 of 6 configurations) but gains at most 0.44%. Every policy,
+including the original one, picks the oracle pair in both orders in all 12 configurations.
+
 ## 4. Limitations
 
 - **Idealised evaluation.** Shadow runs on cloned caches are free; a hardware version (set dueling,

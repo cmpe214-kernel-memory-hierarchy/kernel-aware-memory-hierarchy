@@ -12,8 +12,8 @@ reproduce the final numbers exactly.
 |---|---|---|
 | **PageRank** | **final** (November 22, 2026): 6 robustness configurations, cache-way 8/16/32 ways, 2 re-profiling runs | VM runs, committed under `simulator/results/{robustness/pagerank,cacheway,policy/pagerank_*}` |
 | SpMV | to finalise | preliminary run with the current code (section 3.2) |
-| Jacobi | to finalise | preliminary run with the current code (section 3.2) |
-| BFS | to finalise | preliminary run with the current code (section 3.2) |
+| Jacobi | **final** (November 22, 2026): 5 robustness configurations | VM runs under `simulator/results/robustness/jacobi/`; section 3.3 |
+| BFS | **final** (November 22, 2026): 6 robustness configurations and 3 re-profiling runs | VM runs under `simulator/results/robustness/bfs/` and `simulator/results/policy/bfs_33_adapt8_l2_*mb/`; section 3.3 |
 
 ## 1. Setup
 
@@ -88,19 +88,48 @@ runs real trial iterations at each size, including 4 CTC ways, which costs PageR
 
 (The oracle itself beats best fixed in 8 of the 9 configurations; in the ninth, 16 MiB L2, best fixed is already optimal.)
 
-### 3.2 SpMV, Jacobi, BFS (preliminary, to be finalised on the VM)
+### 3.2 SpMV (preliminary, to be finalised on the VM)
 
 Preliminary runs with the current code (shadow warm-up), baseline configuration; robustness ranges in brackets.
 
 | Workload | Best fixed | Oracle | Ours fwd / rev | Ours-SW | Ours-SWP |
 |---|---|---:|---|---:|---:|
 | SpMV | (2,2) 50.84 MB | (0,2) -75.02%\* | (2,0) +0.15% / +0.13% | (2,0) +0.13% | (1,4) -62.27%\* [-67.11% to +0.00%] |
-| Jacobi | (2,2) 80.54 MB | (2,2) +0.00% | (2,1) +0.14% / (1,2) +0.78% | (4,4) +0.10% | (4,4) +0.10% [+0.00% to +0.10%] |
-| BFS | (2,2) 135.31 MB | (2,4) -0.01% | (0,0) +18.83% / (4,1) +2.17% | (4,4) +0.32% | (4,4) +0.32% [+0.18% to +6.26%] |
 
 \* SpMV: the gain comes from the L2 capacity-cliff effect (C2), which the flush-only control reproduces; with the
 shadow warm-up Ours-SWP measures long enough to exploit it. At 2 MiB L2 (no cliff) Ours-SWP equals best fixed. Report it
 as the artifact, not as a tag-cache benefit.
+
+### 3.3 Jacobi and BFS (final)
+
+The section 7 runs completed on the VM with `--shadow-warm 1`; all logs report
+`Accounting checks: PASSED`. The baseline values reproduce the preliminary
+results. Figures and report tables were regenerated with `tools/make_figures.py`.
+
+| Workload | Best fixed | Oracle | Ours fwd / rev | Ours-SW | Ours-SWP |
+|---|---|---:|---|---:|---:|
+| Jacobi | (2,2) 80.54 MB | (2,2) +0.00% | (2,1) +0.14% / (1,2) +0.78% | (4,4) +0.10% | (4,4) +0.10% |
+| BFS | (2,2) 135.31 MB | (2,4) -0.01% | (0,0) +18.83% / (4,1) +2.17% | (4,4) +0.32% | (4,4) +0.32% |
+
+Across the five Jacobi configurations Ours-SWP ranges from +0.00% to +0.10%
+versus best fixed; the oracle equals best fixed in every configuration. Across
+the six BFS configurations Ours-SWP ranges from +0.18% to +6.26%; the oracle
+improves best fixed by less than 0.04%. Ours-SWP forward/reverse picks and
+traffic agree throughout both robustness sweeps.
+
+BFS re-profiling every eight levels gives the following final results:
+
+| L2 capacity | Ours-SWP vs best fixed | Reverse Ours-SWP |
+|---|---:|---:|
+| 2 MiB | +1.49% | +1.49% |
+| 4 MiB | +0.31% | +0.31% |
+| 8 MiB | +1.01% | +1.01% |
+
+Re-profiling reduces the 2 MiB regression from +6.26% to +1.49% and the 8 MiB
+regression from +1.84% to +1.01%, but does not beat best fixed. These runs
+confirm the changing-behaviour limitation (C6), rather than a traffic gain on
+BFS. Detailed per-configuration values are in the generated
+`simulator/results/figures/report_tables.md` and each run's summary files.
 
 ## 4. Figures
 

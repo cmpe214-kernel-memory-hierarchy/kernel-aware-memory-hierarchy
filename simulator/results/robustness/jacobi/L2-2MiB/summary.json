@@ -45,12 +45,36 @@
    "decisions": [
     "best"
    ]
+  },
+  "Ours-SWP": {
+   "picks": [
+    [
+     4,
+     4
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
+  },
+  "Ours-SWP (reverse)": {
+   "picks": [
+    [
+     4,
+     4
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
   }
  },
  "profile_iters": 1,
  "profile_max": 8,
+ "skip_warmup": 1,
+ "shadow_warm": 1,
  "switch_margin": 0.0,
- "policies": "orig,sw",
+ "policies": "orig,sw,pair",
  "oracle_pick": [
   4,
   4
@@ -285,6 +309,56 @@
   },
   {
    "policy": "Ours-SW (reverse)",
+   "k1_k2": "4,4",
+   "all_dram_B": 126685632,
+   "all_data_B": 123863040,
+   "all_tag_probe_B": 1606080,
+   "all_tag_update_B": 1216512,
+   "all_switch_B": 0,
+   "all_scm_B": 106096128,
+   "all_ctc_hit_rate": 0.9432350266690191,
+   "all_proxy_ms": 0.7274430000000001,
+   "steady_dram_B": 84457088,
+   "steady_data_B": 82575360,
+   "steady_tag_probe_B": 1070720,
+   "steady_tag_update_B": 811008,
+   "steady_switch_B": 0,
+   "steady_scm_B": 70730752,
+   "steady_ctc_hit_rate": 0.9432350266690191,
+   "steady_proxy_ms": 0.484962,
+   "end_flush_dram_B": 6944,
+   "end_flush_scm_B": 128,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.0,
+   "steady_vs_best_fixed_pct": 0.0
+  },
+  {
+   "policy": "Ours-SWP",
+   "k1_k2": "4,4",
+   "all_dram_B": 126685632,
+   "all_data_B": 123863040,
+   "all_tag_probe_B": 1606080,
+   "all_tag_update_B": 1216512,
+   "all_switch_B": 0,
+   "all_scm_B": 106096128,
+   "all_ctc_hit_rate": 0.9432350266690191,
+   "all_proxy_ms": 0.7274430000000001,
+   "steady_dram_B": 84457088,
+   "steady_data_B": 82575360,
+   "steady_tag_probe_B": 1070720,
+   "steady_tag_update_B": 811008,
+   "steady_switch_B": 0,
+   "steady_scm_B": 70730752,
+   "steady_ctc_hit_rate": 0.9432350266690191,
+   "steady_proxy_ms": 0.484962,
+   "end_flush_dram_B": 6944,
+   "end_flush_scm_B": 128,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.0,
+   "steady_vs_best_fixed_pct": 0.0
+  },
+  {
+   "policy": "Ours-SWP (reverse)",
    "k1_k2": "4,4",
    "all_dram_B": 126685632,
    "all_data_B": 123863040,

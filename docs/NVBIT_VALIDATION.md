@@ -42,6 +42,10 @@ The Jacobi residual atomic operation appeared as `REDG...` and was correctly cla
 
 ## Simulator results
 
+> **Status: historical.** The capture and conversion validation above is current. The simulator results below use the
+> original adaptive policy, before Ours-SW/Ours-SWP and the flush-only control; rerunning them on the hardware traces
+> is listed as future work in `docs/FINAL_RESULTS.md`.
+
 All percentages below use the steady-state window, iterations 5-12, relative to the best fixed policy. Negative is better.
 
 | Workload | Best fixed | Oracle | Ours forward | Ours reverse |

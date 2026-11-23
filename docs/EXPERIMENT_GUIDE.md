@@ -22,6 +22,72 @@ The expected result is:
 RESULT: ALL TESTS PASSED
 ```
 
+## Reproducing the Final Results and Figures
+
+One script reruns every experiment used in the final report and draws the figures. Run it on the VM from the
+repository root:
+
+```bash
+nohup bash tools/run_all_experiments.sh > run_all.log 2>&1 &
+tail -f run_all.log          # Ctrl+C stops watching; the run keeps going
+```
+
+Which result folders are current and which are historical is listed in `simulator/results/README.md`.
+
+What it does, in order (each step prints a `=== [time] n/8 ... ===` line in `run_all.log`):
+
+| Step | What runs | Output | Time on a 5-core, 16 GB VM |
+|---|---|---|---|
+| 1 | `simulator/test_sim.py`, `simulator/test_reporting.py` | `RESULT: ALL TESTS PASSED` | ~1 min |
+| 2 | L2 cross-check against pycachesim (skipped if not installed) | `RESULT: EXACT MATCH` | ~1 min |
+| 3 | Robustness sweeps: SpMV, Jacobi, BFS | `simulator/results/robustness/{spmv,jacobi,bfs}/` | ~15-20 min |
+| 4 | Robustness sweep: PageRank, 6 configurations | `simulator/results/robustness/pagerank/` | ~60 min |
+| 5 | PageRank cache-way matrix, 8 MiB L2 at 8/16/32 ways | `simulator/results/cacheway/` | ~30 min |
+| 6 | SpMV input-size sweep (capacity cliff) | `simulator/results/robustness/spmv_size/` | ~5 min |
+| 7 | Re-profiling: BFS at 2/4/8 MiB L2, PageRank at 16 MiB L2 | `simulator/results/policy/` | ~25 min |
+| 8 | Figures and report tables | `simulator/results/figures/` | seconds |
+
+Every run reports all policies in forward and reverse candidate order: fixed sizes, best fixed, per-kernel oracle,
+flush-only control, original `Ours`, `Ours-SW` and `Ours-SWP`.
+
+Notes:
+
+- **Memory.** PageRank needs about 8-9 GB of free RAM and always runs with one job. Check with `free -h`.
+- **Reuse.** Finished configurations are reused, so an interrupted run can simply be started again. To rerun
+  everything: `FORCE=1 bash tools/run_all_experiments.sh`.
+- **Parallelism.** The small workloads run 2 simulations at a time; change with `JOBS=4 bash tools/run_all_experiments.sh`.
+- **Progress.** `grep "===" run_all.log` lists the steps reached; `ps aux | grep -c "[c]tcsim.py"` shows whether a
+  simulation is running.
+
+### The figures
+
+`tools/make_figures.py` (step 8, or run it alone with `env -u LD_LIBRARY_PATH python3 tools/make_figures.py`)
+reads the `summary.json` files and writes to `simulator/results/figures/`:
+
+| File | Content |
+|---|---|
+| `fig_policy_comparison.png/.pdf` | (a) steady-state DRAM traffic of each policy relative to best fixed, per workload and geometric mean; (b) trial-order sensitivity, the forward/reverse difference |
+| `fig_robustness.png/.pdf` | one panel per workload: original `Ours`, `Ours-SWP` and the oracle relative to best fixed in every robustness configuration |
+| `fig_cacheway.png/.pdf` | PageRank at 8/16/32 ways (8 MiB L2), all policies |
+| `report_tables.md` | every result table of the report, generated from the same runs; copy numbers from here into `docs/FINAL_RESULTS.md` |
+| `figures_data.csv`, `figures_data.md` | every plotted value (the table view of the figures) |
+
+Bars below zero mean less DRAM traffic than the best fixed allocation. Values outside the axis range are clipped and
+labelled with their true value (for example the SpMV oracle, -75%, which is the capacity-cliff artifact described in
+`docs/ROBUSTNESS_AND_CONTROLS.md`). Missing workloads are skipped with a note.
+
+### Saving the results
+
+`simulator/results/` is in `.gitignore`, so add the outputs explicitly:
+
+```bash
+git checkout -b amina/final-results
+git add -f simulator/results/README.md simulator/results/robustness simulator/results/cacheway \
+          simulator/results/policy simulator/results/figures
+git commit -m "Final results and figures"
+git push -u origin amina/final-results
+```
+
 ## Available Workloads
 
 This branch contains the PageRank and BFS traces:

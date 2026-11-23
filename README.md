@@ -13,14 +13,20 @@ The simulator compares fixed and adaptive cache-partitioning policies across wor
 
 ## Current Project Status
 
-The simulator core has been implemented and validated with hand-checked tests and randomized differential testing at 8, 16, and 32 L2 ways.
+The simulator core has been implemented and validated with hand-checked tests, randomized differential testing at 8, 16, and 32 L2 ways, accounting checks on every run, and an exact L2 match with the third-party simulator pycachesim.
+
+**Final results and the report's numbers are in [`docs/FINAL_RESULTS.md`](docs/FINAL_RESULTS.md).** In short: the
+original adaptive policy was trial-order dependent (up to +18.8% traffic on BFS); the proposed Ours-SWP policy is
+order-independent in all 23 tested configurations and reduces PageRank DRAM traffic by 1.57% relative to the best
+fixed allocation (oracle 2.30%). SpMV's large oracle gain is an L2 capacity-cliff artifact.
 
 The simulator currently supports:
 
 - Fixed CTC sizes of 0, 1, 2, and 4 ways
 - Best fixed policy
 - Per-kernel oracle policy
-- Adaptive policy (`Ours`)
+- Adaptive policy (`Ours`, original) and the improved policies `Ours-SW` and `Ours-SWP` (proposed)
+- Flush-only control for the oracle pair
 - Reverse trial-order validation
 - Periodic adaptive re-profiling
 - Configurable L2 capacity
@@ -65,9 +71,6 @@ BFS uses the Web-Google graph and stores one trace for each BFS level.
 
 Jacobi uses a 2D stencil workload.
 
-These artifacts are supplied by the Jacobi/SpMV workload branch and become
-available after that work is merged with this simulator base.
-
 - Trace file: `workloads/jacobi/jacobi_768.npz`
 - Dynamic trace length: 12 iterations
 - Generator: `workloads/jacobi/gen_jacobi_trace.py`
@@ -87,7 +90,12 @@ The simulator compares the following policies:
 - **Fixed-0, Fixed-1, Fixed-2, Fixed-4**: one CTC size is used for the entire run.
 - **Best fixed**: the best result among the fixed policies.
 - **Per-kernel oracle**: tries all kernel-size pairs and selects the best pair using measured traffic.
-- **Ours**: profiles candidate CTC sizes and selects a kernel-specific pair.
+- **Ours**: the original adaptive policy; profiles each candidate CTC size on a different iteration and selects a kernel-specific pair.
+- **Ours-SW**: profiles every candidate size on the same informative window from the same cache snapshot, with a switch-cost threshold.
+- **Ours-SWP** (proposed): like Ours-SW, but evaluates all 16 (K1,K2) pairs directly and skips the warm-up iteration.
+- **Flush-only control**: reproduces the oracle pair's L2 way flushes without its extra tag-cache ways.
+
+Details: `docs/ADAPTIVE_POLICY_IMPROVEMENT.md`.
 
 The adaptive policy can also be checked using reverse trial order:
 
@@ -124,7 +132,10 @@ Changing the associativity while keeping capacity fixed allows different cache o
 The associativity must be greater than four so the largest CTC allocation still
 leaves at least one L2 data way.
 
-## PageRank Cache-Way Results
+## PageRank Cache-Way Results (historical)
+
+> These numbers use the original adaptive policy. Current cache-way results (all policies) are produced by
+> `tools/run_pagerank_cache_matrix.sh` into `simulator/results/cacheway/` and reported in `docs/FINAL_RESULTS.md`.
 
 The PageRank cache-way experiments used an 8 MiB L2 cache and 50 iterations.
 
@@ -145,6 +156,14 @@ simulator/results/pagerank_50_8mb_32way/
 ```
 
 ## Reproducing Experiments
+
+To rerun every experiment in the final report and draw its figures in one step:
+
+```bash
+nohup bash tools/run_all_experiments.sh > run_all.log 2>&1 &
+```
+
+See "Reproducing the Final Results and Figures" in `docs/EXPERIMENT_GUIDE.md` for the steps, run times and outputs.
 
 General experiment instructions are available in:
 

@@ -18,6 +18,12 @@ Figure 3  fig_cacheway.{png,pdf}
   PageRank with an 8 MiB L2 at 8, 16 and 32 ways (equal capacity): every adaptive
   policy relative to best fixed.
 
+Figure 4  fig_all_in_one.{png,pdf}
+  Everything in one heatmap: one row per workload and configuration (robustness
+  configurations, plus PageRank's 8- and 32-way cache-way runs), one column per policy,
+  each cell the steady-state traffic relative to best fixed. Blue = less traffic,
+  orange = more; colours saturate at +/-10% and every cell prints its true value.
+
 Every plotted number is also written to figures_data.csv and figures_data.md (the
 table view of the figures), and report_tables.md collects the report's result tables
 (baseline, PageRank robustness, cache-way, robustness summary, re-profiling runs),
@@ -37,6 +43,7 @@ import os
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -220,6 +227,81 @@ def write_report_tables(out, base, cw):
         f.write("\n".join(L) + "\n")
 
 
+HEAT_COLS = [("Ours", "Ours\n(fwd)"), ("Ours (reverse trials)", "Ours\n(rev)"), ("Ours-SW", "Ours-SW"),
+             ("Ours-SWP", "Ours-SWP\n(proposed)"), ("Per-kernel oracle", "Oracle"),
+             ("Flush-only control", "Flush-only\ncontrol")]
+HEAT_LIM = 10.0            # colour saturates at +/- this many percent; the cell text shows the true value
+
+
+def all_in_one(out, cw, table):
+    """One heatmap: rows = workload x configuration, columns = policies."""
+    rows = []                                   # (workload label, config label, rows dict)
+    for wl, name in WORKLOADS:
+        for c in CONFIGS[wl]:
+            r = load(wl, c)
+            if r and r["Best fixed"]["steady_dram_B"] > 0:
+                rows.append((name, CONFIG_LABEL.get(c, c), r))
+        if wl == "pagerank":
+            for w in (8, 32):
+                if w in cw:
+                    rows.append((name, "%d-way" % w, cw[w]))
+    if not rows:
+        return
+    vals = [[rel(r, key) if key in r else None for key, _ in HEAT_COLS] for _, _, r in rows]
+    cmap = LinearSegmentedColormap.from_list("traffic", ["#2a78d6", "#f1f0ec", "#eb6834"])
+    norm = TwoSlopeNorm(vmin=-HEAT_LIM, vcenter=0.0, vmax=HEAT_LIM)
+    n, m = len(rows), len(HEAT_COLS)
+    fig, ax = plt.subplots(figsize=(8.6, 0.27 * n + 1.6), facecolor=SURFACE)
+    ax.set_facecolor(SURFACE)
+    for i, rv in enumerate(vals):
+        for j, v in enumerate(rv):
+            if v is None:
+                ax.add_patch(plt.Rectangle((j, i), 1, 1, facecolor=SURFACE, edgecolor=SURFACE, linewidth=2))
+                ax.text(j + 0.5, i + 0.5, "-", ha="center", va="center", fontsize=7.5, color=INK2)
+                continue
+            clipped = max(-HEAT_LIM, min(HEAT_LIM, v))
+            ax.add_patch(plt.Rectangle((j, i), 1, 1, facecolor=cmap(norm(clipped)), edgecolor=SURFACE,
+                                       linewidth=2))
+            txt = ("%+.0f%%" % v) if abs(v) >= 100 else ("+0.00%" if abs(v) < 0.005 else "%+.2f%%" % v)
+            dark = abs(clipped) > 0.75 * HEAT_LIM
+            ax.text(j + 0.5, i + 0.5, txt, ha="center", va="center", fontsize=7.5,
+                    color=SURFACE if dark else INK, fontweight="bold" if j == 3 else "normal")
+            wl_name, cfg, _ = rows[i]
+            table.append({"figure": "4", "workload": wl_name, "config": cfg, "policy": HEAT_COLS[j][0],
+                          "value_pct": "%.2f" % v})
+    ax.set_xlim(0, m)
+    ax.set_ylim(n, 0)
+    ax.set_xticks([j + 0.5 for j in range(m)])
+    ax.set_xticklabels([lab for _, lab in HEAT_COLS], fontsize=8.5, color=INK)
+    ax.xaxis.tick_top()
+    ax.get_xticklabels()[3].set_fontweight("bold")
+    ax.set_yticks([i + 0.5 for i in range(n)])
+    ax.set_yticklabels([cfg for _, cfg, _ in rows], fontsize=8, color=INK)
+    ax.tick_params(length=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    # workload group labels and separators
+    start = 0
+    for i in range(1, n + 1):
+        if i == n or rows[i][0] != rows[start][0]:
+            name = rows[start][0] + (" *" if rows[start][0] == "SpMV" else "")
+            ax.text(-1.05, (start + i) / 2, name, ha="right", va="center", fontsize=9, color=INK,
+                    fontweight="bold", transform=ax.transData, clip_on=False)
+            if i < n:
+                ax.axhline(i, color=INK2, linewidth=1.2)
+            start = i
+    ax.set_title("Steady-state DRAM traffic relative to best fixed, every workload and configuration\n"
+                 "blue = less traffic, orange = more (colour saturates at +/-%d%%; cells show the true value)"
+                 % HEAT_LIM, loc="left", fontsize=10, color=INK, pad=34, x=-0.33)
+    fig.text(0.01, 0.01, "* SpMV: oracle gain is the L2 capacity-cliff artifact (reproduced by the flush-only "
+             "control). '-' = not run (no flush control when the oracle equals best fixed).",
+             fontsize=7.5, color=INK2)
+    fig.subplots_adjust(left=0.28, right=0.99, top=1 - 1.05 / (0.27 * n + 1.6), bottom=0.45 / (0.27 * n + 1.6))
+    for ext in ("png", "pdf"):
+        fig.savefig(os.path.join(out, "fig_all_in_one." + ext), dpi=200, facecolor=SURFACE)
+    plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=os.path.join(ROOT, "simulator", "results", "figures"))
@@ -363,6 +445,9 @@ def main():
     else:
         print("skipped cache-way figure: run tools/run_pagerank_cache_matrix.sh")
 
+    # ---------------------------------------------------------------- figure 4 (all in one)
+    all_in_one(a.out, cw, table)
+
     write_report_tables(a.out, base, cw)
 
     # ---------------------------------------------------------------- table view
@@ -378,7 +463,7 @@ def main():
             f.write("| %s | %s | %s | %s | %s |\n" % (r["figure"], r["workload"], r["config"], r["policy"],
                                                       (r["value_pct"] + ("" if r["figure"] == "1b" else "%"))
                                                       if r["value_pct"] else "n/a"))
-    print("wrote fig_policy_comparison, fig_robustness, fig_cacheway (.png, .pdf), figures_data.{csv,md} "
+    print("wrote fig_policy_comparison, fig_robustness, fig_cacheway, fig_all_in_one (.png, .pdf), figures_data.{csv,md} "
           "and report_tables.md in %s" % a.out)
 
 

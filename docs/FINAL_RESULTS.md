@@ -231,6 +231,7 @@ Produced by `tools/make_figures.py` in `simulator/results/figures/` (PNG for sli
 |---|---|---|
 | `fig_policy_comparison` | (a) traffic vs best fixed per workload (6 workloads) and geometric mean without SpMV; (b) forward/reverse difference | Results overview |
 | `fig_robustness` | original Ours, Ours-SWP and oracle across every robustness configuration (one panel per workload, two columns) | Robustness |
+| `fig_all_in_one` | heatmap: every workload and configuration (rows) against every policy (columns), traffic vs best fixed | One-page overview; appendix |
 | `fig_cacheway` | PageRank at 8/16/32 ways, all policies (final) | Cache set and way analysis |
 | `docs/figures/set_dueling_design` | set-dueling design (diagram, not data) | Future work |
 

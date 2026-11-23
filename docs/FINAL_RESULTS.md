@@ -88,6 +88,7 @@ Produced by `tools/make_figures.py` in `simulator/results/figures/` (PNG for sli
 | `fig_policy_comparison` | (a) traffic vs best fixed per workload and geometric mean; (b) forward/reverse difference | Results overview |
 | `fig_robustness` | original Ours, Ours-SWP and oracle across every robustness configuration | Robustness |
 | `fig_cacheway` | PageRank at 8/16/32 ways, all policies | Cache set and way analysis |
+| `docs/figures/set_dueling_design` | set-dueling design (diagram, not data) | Future work |
 
 Draft captions are in `docs/FINAL_REPORT_OUTLINE.md`.
 
@@ -109,7 +110,7 @@ Draft captions are in `docs/FINAL_REPORT_OUTLINE.md`.
    policies.
 3. **Two kernels per iteration.** PageRank's `dangling` and `gather` kernels are merged into K1.
 4. **Idealised profiling.** Shadow evaluation on cloned caches is free; a set-dueling implementation would add sampling
-   noise and cost.
+   noise and cost. The hardware-realistic design is in `docs/SET_DUELING_DESIGN.md` (future work).
 5. **Single early decision.** Without re-profiling, behaviour changes after the first decision cause the regressions in C6.
 6. **Workload diversity.** Two of the four workloads use the same graph; SpMV's default size sits on the L2 capacity
    cliff (shown, not hidden, by the size sweep).

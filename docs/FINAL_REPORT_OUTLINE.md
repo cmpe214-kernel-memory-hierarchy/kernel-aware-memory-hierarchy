@@ -154,6 +154,16 @@ Discuss:
 
 The full list is in `docs/FINAL_RESULTS.md` section 6.
 
+## Future Work
+
+- Set-dueling selection of per-kernel CTC sizes: the hardware-realistic version of Ours-SW/SWP. Use the design and
+  diagram in `docs/SET_DUELING_DESIGN.md` (`docs/figures/set_dueling_design.pdf`). Caption: *"Proposed set-dueling
+  design: 16 leader groups (one per (K1,K2) pair, 3% of L2 sets) count the DRAM traffic their pair causes; follower
+  sets adopt the pair with the lowest count, subject to a switch-cost threshold."*
+- Rerun the NVBit hardware traces with the current policies.
+- Additional multi-kernel workloads (for example PolyBench/GPU ATAX, BICG, MVT) whose kernels access the same data
+  in different orders.
+
 ## 15. Conclusion
 
 Summarize the main findings and whether the adaptive policy improved traffic compared with fixed policies

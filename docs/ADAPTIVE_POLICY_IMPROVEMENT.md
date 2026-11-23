@@ -53,7 +53,7 @@ The candidates are evaluated as shadow runs on cloned cache states, at no traffi
 (Ours-SW) or 16 (Ours-SWP) full counterfactual caches. The closest mechanism is *set dueling*, which dedicates a few
 sampled L2 sets to each candidate and compares them on the same accesses. Ours-SW and Ours-SWP are therefore
 **idealised upper bounds on what profiling-based selection can achieve**, not cost-accurate hardware designs. A
-set-sampled version is future work.
+set-dueling version is designed in `docs/SET_DUELING_DESIGN.md` as future work.
 
 ### Ours-norm (evaluated and rejected)
 

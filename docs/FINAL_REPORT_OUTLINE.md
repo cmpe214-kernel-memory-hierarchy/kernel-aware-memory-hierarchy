@@ -87,7 +87,7 @@ Record:
 
 ## 9. PageRank Results
 
-Use `docs/FINAL_RESULTS.md` sections 3.1-3.4 (claims C3, C5) and the cache-way matrix from
+Use `docs/FINAL_RESULTS.md` sections 3.1-3.6 (claims C3, C5) and the cache-way matrix from
 `simulator/results/cacheway/` (`fig_cacheway`). Add the 8-way, 16-way, and 32-way cache results.
 
 Discuss:
@@ -107,6 +107,13 @@ re-profiling with Ours-SWP (`docs/FINAL_RESULTS.md` section 3.4, C6).
 
 Add the Jacobi results and discuss forward/reverse trial selection. Jacobi is the control case: the oracle equals a
 fixed size in every configuration, and Ours-SWP matches best fixed exactly.
+
+## 11a. Graph Coloring and GNN Results (Shweta's traces)
+
+Use `docs/FINAL_RESULTS.md` sections 3.5-3.6. Graph coloring is the strongest evidence: a real per-kernel gain
+(oracle -5.79%, flush-only control +18.4%) that Ours-SWP finds exactly while the original policy's picks depend on
+order. GNN has a smaller real gain (-2.45%) that needs phase-aligned re-profiling (-2.29%); its 8 MiB L2 case is a
+failure case for the limitations section. State how the traces were generated once Shweta confirms.
 
 ## 12. SpMV Results
 
@@ -147,7 +154,8 @@ Discuss:
 - Estimated time rather than hardware execution time
 - Trial-order sensitivity of the original policy (fixed by Ours-SW/SWP)
 - Idealised profiling: Ours-SW/SWP evaluate candidates on cloned caches (upper bound; set dueling is future work)
-- Single early decision without re-profiling (BFS 2/8 MiB)
+- Single early decision without re-profiling (BFS 2/8 MiB, coloring 8 MiB, GNN)
+- Footprint just inside L2 (GNN at 8 MiB L2): any CTC way pushes it out
 - Model-generated traces; hardware-trace runs not yet repeated with the current policies
 - VM memory and runtime limitations
 - Difference between simulator results and real GPU behavior

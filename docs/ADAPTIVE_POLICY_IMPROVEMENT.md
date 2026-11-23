@@ -130,6 +130,20 @@ The original policy's forward and reverse picks differ in 3 of 5 Jacobi and 6 of
 frontier grows from a few vertices to most of the graph, so one early decision can be wrong: Ours-SWP is +6.26% at
 2 MiB and +1.84% at 8 MiB L2. Re-profiling every 8 levels reduces these to +1.49% and +1.01% (4 MiB: +0.31%).
 
+### 3.4 Graph coloring and GNN (final; Shweta's traces)
+
+Full tables in `docs/FINAL_RESULTS.md` sections 3.5 and 3.6. Baseline configuration, 4 MiB L2:
+
+| Workload | Oracle | Flush-only control | Ours fwd / rev | Ours-SW | Ours-SWP | Ours-SWP, re-profiling |
+|---|---:|---:|---|---:|---:|---:|
+| Graph coloring | -5.79% | +18.41% | +11.72% / +1.13% | +3.26% | **-5.79%** | -5.87% (every 30) |
+| GNN | -2.45% | +0.30% | -2.41% / -2.45% | -2.45% | +0.00% | **-2.29%** (every 12) |
+
+Both have a real per-kernel opportunity (the control does not reproduce it). On graph coloring Ours-SWP equals the
+oracle in 4 of 6 configurations while the original policy's picks depend on order in all 6. On GNN one decision in the
+first phase (where K1 is short) keeps (0,0); re-profiling at each phase picks (1,0) in phases 1-2 and recovers the gain. Ours-SWP is order-independent in all 12
+configurations.
+
 ## 4. Limitations
 
 - **Idealised evaluation.** Shadow runs on cloned caches are free; a hardware version (set dueling,
@@ -138,6 +152,9 @@ frontier grows from a few vertices to most of the graph, so one early decision c
   real cache keeps the incumbent pair; with frequent re-profiling on short phases (BFS) this costs traffic.
 - **Limited opportunity.** On BFS and Jacobi the oracle is at most 0.04% better than best fixed, so no per-kernel
   policy can gain there; SpMV's apparent gain is the capacity-cliff artifact.
+- **Early, near-tied windows.** If the first phase cannot tell candidates apart (GNN) or hides a later footprint
+  (GNN at 8 MiB L2, where any CTC way pushes the footprint out of L2), one decision can miss or regress; phase-aligned
+  re-profiling recovers most of it, and a guard for near-zero L2 misses would avoid the 8 MiB case.
 
 ## 5. Interpretation and suggested wording
 

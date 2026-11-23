@@ -11,7 +11,7 @@ committed.
 
 | Workload | Status | Numbers below come from |
 |---|---|---|
-| PageRank | in progress: baseline and robustness final; cache-way matrix and 16 MiB re-profiling to run | VM runs (robustness); cache-way pending |
+| PageRank | in progress: rerunning all configurations with the Ours-SWP shadow warm-up | VM runs; numbers below predate the shadow warm-up |
 | SpMV | to reproduce on the VM | preliminary run with the current code |
 | Jacobi | to reproduce on the VM | preliminary run with the current code |
 | BFS | to reproduce on the VM | preliminary run with the current code |

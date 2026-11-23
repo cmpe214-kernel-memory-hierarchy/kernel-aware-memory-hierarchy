@@ -45,7 +45,20 @@ Ours-SW misses PageRank's per-kernel gain for two reasons, and Ours-SWP fixes bo
    the first decision the real cache runs one iteration (`--skip-warmup`, default 1) with the incumbent, and profiling
    starts at iteration 1.
 
+3. **Shadow warm-up (added November 22).** Each candidate pair's shadow copy first runs one unscored iteration
+   (`--shadow-warm`, default 1), then the scored window starts. Without it the score covered only one K1-then-K2
+   pass, so the cost that K2's allocation imposes on the *next* K1 was never measured: on PageRank with an 8-way L2,
+   Ours-SWP picked `(0,4)` in every phase (+0.82% vs best fixed) while the oracle is `(0,1)` (-1.81%). The one-time
+   transition from the incumbent now also falls in the unscored iteration.
+
 The informative-window rule, the incumbent rule and the switch-cost threshold are the same as for Ours-SW.
+
+> **Results below were produced before the shadow warm-up** and are being regenerated one workload at a time (see the
+> status table in `docs/FINAL_RESULTS.md`). Preliminary checks with the shadow warm-up: Jacobi and BFS (single
+> decision) are unchanged except Jacobi baseline `(4,4)` +0.10%; SpMV now picks `(1,4)` at -62% to -67% because the
+> longer measurement exposes the L2 capacity-cliff effect (the flush-only control reproduces it, so this is not a
+> tag-cache benefit; at 2 MiB L2 Ours-SWP equals best fixed); BFS with re-profiling at 2 MiB L2 is +1.49% (was +0.65%),
+> because each profiling window now keeps the incumbent for one more iteration.
 
 ### Caveat: an idealised upper bound
 

@@ -53,8 +53,7 @@ Ours-SW misses PageRank's per-kernel gain for two reasons, and Ours-SWP fixes bo
 
 The informative-window rule, the incumbent rule and the switch-cost threshold are the same as for Ours-SW.
 
-Results in section 3 use the shadow warm-up. PageRank and SpMV are final; Jacobi and BFS are preliminary until rerun on
-the VM (status table in `docs/FINAL_RESULTS.md`).
+Results in section 3 use the shadow warm-up. All four workloads are final (status table in `docs/FINAL_RESULTS.md`).
 
 ### Caveat: an idealised upper bound
 
@@ -118,15 +117,18 @@ Full table in `docs/FINAL_RESULTS.md` section 3.2. Ours-SWP is order-independent
 every configuration with a gain (also on the NVBit trace: -19.89% vs -19.87%), so this is the L2 capacity-cliff
 artifact (`docs/ROBUSTNESS_AND_CONTROLS.md`), not a tag-cache benefit. Ours and Ours-SW stay within +0.54% of best fixed.
 
-### 3.3 Jacobi, BFS (preliminary)
+### 3.3 Jacobi and BFS (final)
 
-| Workload | Oracle | Ours fwd / rev | Ours-SW | Ours-SWP |
-|---|---:|---|---:|---:|
-| Jacobi | +0.00% | +0.14% / +0.78% | +0.10% | +0.10% |
-| BFS | -0.01% | +18.83% / +2.17% | +0.32% | +0.32% |
+Full tables in `docs/FINAL_RESULTS.md` sections 3.3 and 3.4. Baseline configuration:
 
-BFS's frontier grows from a few vertices to most of the graph, so one early decision can be wrong: Ours-SWP is +6.26%
-at 2 MiB and +1.84% at 8 MiB L2 (preliminary). Re-profiling every 8 levels reduces 2 MiB to +1.49%.
+| Workload | Oracle | Ours fwd / rev | Ours-SW | Ours-SWP | Ours-SWP fwd = rev |
+|---|---:|---|---:|---:|---|
+| Jacobi | +0.00% | +0.14% / +0.78% | +0.10% | +0.10% | 5 of 5 configurations |
+| BFS | -0.01% | +18.83% / +2.17% | +0.32% | +0.32% | 6 of 6 configurations |
+
+The original policy's forward and reverse picks differ in 3 of 5 Jacobi and 6 of 6 BFS configurations. BFS's
+frontier grows from a few vertices to most of the graph, so one early decision can be wrong: Ours-SWP is +6.26% at
+2 MiB and +1.84% at 8 MiB L2. Re-profiling every 8 levels reduces these to +1.49% and +1.01% (4 MiB: +0.31%).
 
 ## 4. Limitations
 

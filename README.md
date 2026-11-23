@@ -19,8 +19,8 @@ The simulator core has been implemented and validated with hand-checked tests, r
 original adaptive policy was trial-order dependent (different picks in 8 of 9 PageRank configurations; up to +18.8%
 traffic on BFS); the proposed Ours-SWP policy is order-independent and matches the per-kernel oracle in all 9 PageRank
 configurations, reducing DRAM traffic by up to 2.33% relative to the best fixed allocation and never increasing it.
-SpMV's large oracle gain is an L2 capacity-cliff artifact. (PageRank and SpMV are final; Jacobi and BFS are being
-finalised.)
+SpMV's large oracle gain is an L2 capacity-cliff artifact. All four workloads are final
+(`docs/FINAL_RESULTS.md`).
 
 The simulator currently supports:
 

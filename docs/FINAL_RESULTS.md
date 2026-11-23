@@ -12,8 +12,8 @@ reproduce the final numbers exactly.
 |---|---|---|
 | **PageRank** | **final** (November 22, 2026): 6 robustness configurations, cache-way 8/16/32 ways, 2 re-profiling runs | VM runs, committed under `simulator/results/{robustness/pagerank,cacheway,policy/pagerank_*}` |
 | **SpMV** | **final** (November 22, 2026): 6 robustness configurations; input-size sweep; NVBit flush-only control | VM runs, committed under `simulator/results/robustness/{spmv,spmv_size}` and `simulator/results/spmv_nvbit_control` |
-| Jacobi | to finalise | preliminary run with the current code (section 3.3) |
-| BFS | to finalise | preliminary run with the current code (section 3.3) |
+| **Jacobi** | **final** (November 22, 2026, Shri): 5 robustness configurations | VM runs, committed under `simulator/results/robustness/jacobi` |
+| **BFS** | **final** (November 22, 2026, Shri): 6 robustness configurations, 3 re-profiling runs | VM runs, committed under `simulator/results/robustness/bfs` and `simulator/results/policy/bfs_33_adapt8_l2_*mb` |
 
 ## 1. Setup
 
@@ -33,9 +33,9 @@ reproduce the final numbers exactly.
 | C1 | The simulator's accounting is correct and its L2 matches an independent simulator. | Accounting identities checked on every kernel run of every policy; L2 hits, misses and dirty evictions match pycachesim exactly (5 trace configurations, 60 random caches); hand-checked and C++ vs Python randomized tests. `docs/SIMULATOR_VALIDATION.md` section 6 | final |
 | C2 | SpMV's large oracle gain (-75%) is an L2 capacity-cliff artifact, not a tag-cache benefit. | A flush-only control with no extra CTC ways reproduces it (-77.9%); the gain appears only when the footprint (4.4 MiB) is just above the 4 MiB L2 and is 0% at 2 MiB L2 and at other input sizes. `docs/ROBUSTNESS_AND_CONTROLS.md`; NVBit hardware trace: control -19.89% vs oracle -19.87% | **confirmed** (model and NVBit traces) |
 | C3 | PageRank has a real per-kernel opportunity. | Oracle beats best fixed in 8 of 9 configurations (up to -2.33%); the flush-only control never does (+0.00% to +3.05%). K1 prefers 0 CTC ways (2,369 vs 2,439 MB at k=1), K2 prefers 1 or more (321 vs 258 MB). | **final** |
-| C4 | The original adaptive policy is trial-order dependent. | PageRank: forward and reverse candidate order pick different pairs in 8 of 9 configurations, and forward order misses the oracle in 8 of 9 (up to +2.31% vs best fixed). Cause: each candidate is profiled on a different iteration. BFS (preliminary): forward order loses 16.8-18.8% in every configuration. | **final** for PageRank |
-| C5 | Ours-SWP (same-window, pair-aware profiling with shadow warm-up) is order-independent and finds PageRank's best per-kernel allocation. | PageRank: identical forward/reverse picks in 9 of 9 configurations, and within 0.01 percentage points of the oracle in all 9 (e.g. baseline -2.30% vs best fixed, oracle -2.30%); never worse than best fixed. Ours-SW, which estimates mixed pairs instead of measuring them, regresses by up to +2.30%. | **final** for PageRank |
-| C6 | Without re-profiling, a single early decision can be wrong when behaviour changes later. | BFS (preliminary): Ours-SWP +6.26% at 2 MiB and +1.84% at 8 MiB L2 with one decision; re-profiling every 8 levels reduces 2 MiB to +1.49%. PageRank does not need re-profiling: with it, Ours-SWP picks the oracle pair in every phase (8 ways, 16 MiB). | BFS to confirm |
+| C4 | The original adaptive policy is trial-order dependent. | PageRank: forward and reverse candidate order pick different pairs in 8 of 9 configurations, and forward order misses the oracle in 8 of 9 (up to +2.31% vs best fixed). Cause: each candidate is profiled on a different iteration. BFS: forward and reverse differ in 6 of 6 configurations and forward order loses 16.8-18.8% in every one; Jacobi: they differ in 3 of 5. | **final** |
+| C5 | Ours-SWP (same-window, pair-aware profiling with shadow warm-up) is order-independent and finds PageRank's best per-kernel allocation. | PageRank: identical forward/reverse picks in 9 of 9 configurations, and within 0.01 percentage points of the oracle in all 9 (e.g. baseline -2.30% vs best fixed, oracle -2.30%); never worse than best fixed. Ours-SW, which estimates mixed pairs instead of measuring them, regresses by up to +2.30%. Order-independent on all 4 workloads (all 26 tested configurations: PageRank 9, SpMV 6, Jacobi 5, BFS 6). | **final** |
+| C6 | Without re-profiling, a single early decision can be wrong when behaviour changes later. | BFS: Ours-SWP +6.26% at 2 MiB and +1.84% at 8 MiB L2 with one decision; re-profiling every 8 levels reduces 2 MiB to +1.49% and 8 MiB to +1.01%, but does not beat best fixed (the oracle itself gains at most 0.04%). PageRank does not need re-profiling: with it, Ours-SWP picks the oracle pair in every phase (8 ways, 16 MiB). | **final** |
 
 ## 3. Main results
 
@@ -114,14 +114,50 @@ runs real trial iterations at each size, including 4 CTC ways, which costs PageR
 - **For the report:** present SpMV as the control experiment that shows why a flush-only control is needed, not as
   evidence for the CTC.
 
-### 3.3 Jacobi, BFS (preliminary, to be finalised on the VM)
+### 3.3 Jacobi (final)
 
-Preliminary runs with the current code (shadow warm-up), baseline configuration; robustness ranges in brackets.
+4 MiB L2, 12 iterations. Source: `simulator/results/robustness/robustness_jacobi.md`.
 
-| Workload | Best fixed | Oracle | Ours fwd / rev | Ours-SW | Ours-SWP |
+| Config | Best fixed | Oracle | Ours fwd / rev | Ours-SW | **Ours-SWP** |
 |---|---|---:|---|---:|---:|
-| Jacobi | (2,2) 80.54 MB | (2,2) +0.00% | (2,1) +0.14% / (1,2) +0.78% | (4,4) +0.10% | (4,4) +0.10% [+0.00% to +0.10%] |
-| BFS | (2,2) 135.31 MB | (2,4) -0.01% | (0,0) +18.83% / (4,1) +2.17% | (4,4) +0.32% | (4,4) +0.32% [+0.18% to +6.26%] |
+| baseline | (2,2) 80.54 MB | (2,2) +0.00% | (2,1) +0.14% / (1,2) +0.78% | (4,4) +0.10% | **(4,4) +0.10%** |
+| DRAM cache 25% | (4,4) 100.41 MB | (4,4) +0.00% | (4,4) +0.00% / (4,4) -0.00% | (4,4) +0.00% | **(4,4) +0.00%** |
+| DRAM cache 50% | (4,4) 82.12 MB | (4,4) +0.00% | (4,4) +0.00% / (2,2) -0.02% | (4,4) +0.00% | **(4,4) +0.00%** |
+| write-fetch | (2,2) 110.29 MB | (2,2) +0.00% | (2,2) +0.00% / (2,2) -0.01% | (2,2) +0.00% | **(2,2) +0.00%** |
+| L2 2 MiB | (4,4) 80.54 MB | (4,4) +0.00% | (2,1) +0.14% / (4,2) +0.01% | (4,4) +0.00% | **(4,4) +0.00%** |
+
+- **No per-kernel opportunity:** the oracle equals best fixed in all 5 configurations. Jacobi is the control case.
+- Ours-SWP is order-independent in 5 of 5 and within +0.10% of best fixed. The original policy's forward and reverse
+  picks differ in 3 of 5 (C4).
+
+### 3.4 BFS (final)
+
+4 MiB L2, 33 levels. Source: `simulator/results/robustness/robustness_bfs.md` and
+`simulator/results/policy/bfs_33_adapt8_l2_*mb/`.
+
+| Config | Best fixed | Oracle | Flush-only control | Ours fwd / rev | Ours-SW | **Ours-SWP** |
+|---|---|---:|---:|---|---:|---:|
+| baseline | (2,2) 135.31 MB | (2,4) -0.01% | +0.19% | (0,0) +18.83% / (4,1) +2.17% | (4,4) +0.32% | **(4,4) +0.32%** |
+| DRAM cache 25% | (2,2) 140.68 MB | (2,4) -0.01% | +0.18% | (0,0) +18.74% / (4,1) +1.92% | (4,4) +0.18% | **(4,4) +0.18%** |
+| DRAM cache 50% | (2,2) 128.44 MB | (2,4) -0.01% | +0.21% | (0,0) +18.54% / (4,1) +2.22% | (4,4) +0.38% | **(4,4) +0.38%** |
+| write-fetch | (2,2) 142.99 MB | (2,4) -0.02% | +0.46% | (0,0) +18.43% / (4,2) +0.73% | (4,4) +0.40% | **(4,4) +0.40%** |
+| L2 2 MiB | (1,1) 144.30 MB | (1,2) -0.04% | +0.18% | (0,0) +16.84% / (4,1) +7.83% | (4,4) +6.26% | **(4,4) +6.26%** |
+| L2 8 MiB | (1,1) 128.20 MB | (1,2) -0.03% | +0.03% | (0,0) +17.61% / (4,1) +3.57% | (4,4) +1.84% | **(4,4) +1.84%** |
+
+Re-profiling every 8 levels (`--adapt-every 8`), Ours-SWP vs best fixed, forward = reverse:
+
+| L2 | One decision | Re-profiling every 8 levels |
+|---|---:|---:|
+| 2 MiB | +6.26% | **+1.49%** |
+| 4 MiB | +0.32% | **+0.31%** |
+| 8 MiB | +1.84% | **+1.01%** |
+
+- **Almost no per-kernel opportunity:** the oracle beats best fixed by at most 0.04%.
+- **The original policy's worst case (C4):** forward order picks (0,0), +16.8% to +18.8%, in all 6 configurations;
+  forward and reverse always differ. Ours-SWP is order-independent in 6 of 6.
+- **Changing behaviour (C6):** Ours-SWP decides once, early in the traversal, and picks (4,4); that choice costs +6.26% at 2 MiB. Re-profiling reduces every regression but never beats best fixed.
+- **For the report:** BFS shows the original policy's bias at its worst and the limit of a single early decision; it
+  is not a case where the CTC gains.
 
 
 ## 4. Figures
@@ -159,13 +195,14 @@ Draft captions are in `docs/FINAL_REPORT_OUTLINE.md`.
 4. **Idealised profiling.** Shadow evaluation on cloned caches is free; a set-dueling implementation would add sampling
    noise and cost. The hardware-realistic design is in `docs/SET_DUELING_DESIGN.md` (future work).
 5. **Single early decision.** Without re-profiling, behaviour changes after the first decision can cause regressions
-   (BFS at 2 and 8 MiB L2, preliminary; C6). PageRank is not affected.
+   (BFS: +6.26% at 2 MiB and +1.84% at 8 MiB L2; re-profiling reduces them to +1.49% and +1.01%; C6). PageRank is not
+   affected.
 6. **Workload diversity.** Two of the four workloads use the same graph; SpMV's default size sits on the L2 capacity
    cliff (shown, not hidden, by the size sweep).
 
 ## 7. Finalising each workload
 
-Run from the repository root on the VM. After each workload: compare with section 3.3, run
+Run from the repository root on the VM. After each workload: compare with the preliminary numbers in the PR history, run
 `env -u LD_LIBRARY_PATH python3 tools/make_figures.py`, commit that workload's result folders, move its rows to a
 "final" section and update the status table at the top.
 

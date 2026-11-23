@@ -39,6 +39,8 @@ WORKLOADS = {
     "atax": ("workloads/atax/atax_2080.npz", 20, []),
     # connected components on R-MAT scale 21 (static; workloads/cc/gen_cc_trace.py)
     "cc": ("workloads/cc/cc_rmat21.npz", 12, []),
+    # collaborative filtering, ALS-style (static; workloads/cf/gen_cf_trace.py)
+    "cf": ("workloads/cf/cf.npz", 12, []),
 }
 
 CONFIGS = [
@@ -47,9 +49,9 @@ CONFIGS = [
     ("dc-25%", ["--dc-ratio", "0.25"], None),
     ("dc-50%", ["--dc-ratio", "0.5"], None),
     ("write-fetch", ["--write-fetch"], None),
-    ("L2-2MiB", ["--l2-mb", "2"], ["spmv", "jacobi", "bfs", "coloring", "gnn", "atax", "cc"]),
+    ("L2-2MiB", ["--l2-mb", "2"], ["spmv", "jacobi", "bfs", "coloring", "gnn", "atax", "cc", "cf"]),
     ("L2-4.5MiB", ["--l2-mb", "4.5"], ["spmv"]),
-    ("L2-8MiB", ["--l2-mb", "8"], ["bfs", "coloring", "gnn", "atax", "cc"]),
+    ("L2-8MiB", ["--l2-mb", "8"], ["bfs", "coloring", "gnn", "atax", "cc", "cf"]),
     ("L2-4MiB", ["--l2-mb", "4"], ["pagerank"]),
     ("L2-16MiB", ["--l2-mb", "16"], ["pagerank"]),
 ]

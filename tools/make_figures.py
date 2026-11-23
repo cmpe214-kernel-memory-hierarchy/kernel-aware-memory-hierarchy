@@ -53,7 +53,7 @@ POLICYDIR = os.path.join(ROOT, "simulator", "results", "policy")
 
 WORKLOADS = [("pagerank", "PageRank"), ("coloring", "Graph coloring"), ("gnn", "GNN"), ("spmv", "SpMV"),
              ("jacobi", "Jacobi"), ("bfs", "BFS"), ("atax", "ATAX"),
-             ("cc", "Conn. components")]
+             ("cc", "Conn. components"), ("cf", "Collab. filtering")]
 # The geometric mean leaves out SpMV: its oracle gain is the L2 capacity-cliff artifact (flush-only control).
 GMEAN_EXCLUDE = {"spmv"}
 CONFIGS = {
@@ -65,6 +65,7 @@ CONFIGS = {
     "gnn": ["baseline", "dc-25%", "dc-50%", "write-fetch", "L2-2MiB", "L2-8MiB"],
     "atax": ["baseline", "dc-25%", "dc-50%", "write-fetch", "L2-2MiB", "L2-8MiB"],
     "cc": ["baseline", "dc-25%", "dc-50%", "write-fetch", "L2-2MiB", "L2-8MiB"],
+    "cf": ["baseline", "dc-25%", "dc-50%", "write-fetch", "L2-2MiB", "L2-8MiB"],
 }
 CONFIG_LABEL = {"baseline": "base", "dc-25%": "DC 25%", "dc-50%": "DC 50%", "write-fetch": "wr-fetch",
                 "L2-2MiB": "L2 2M", "L2-4MiB": "L2 4M", "L2-8MiB": "L2 8M", "L2-16MiB": "L2 16M"}

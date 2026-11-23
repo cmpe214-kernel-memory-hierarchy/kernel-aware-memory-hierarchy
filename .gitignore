@@ -8,3 +8,6 @@ simulator/libctc.so
 
 # generated connected-components traces (regenerate with workloads/cc/gen_cc_trace.py)
 workloads/cc/*.npz
+
+# generated collaborative-filtering trace (regenerate with workloads/cf/gen_cf_trace.py)
+workloads/cf/*.npz

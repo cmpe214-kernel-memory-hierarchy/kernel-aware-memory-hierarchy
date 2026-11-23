@@ -16,9 +16,11 @@ The simulator compares fixed and adaptive cache-partitioning policies across wor
 The simulator core has been implemented and validated with hand-checked tests, randomized differential testing at 8, 16, and 32 L2 ways, accounting checks on every run, and an exact L2 match with the third-party simulator pycachesim.
 
 **Final results and the report's numbers are in [`docs/FINAL_RESULTS.md`](docs/FINAL_RESULTS.md).** In short: the
-original adaptive policy was trial-order dependent (up to +18.8% traffic on BFS); the proposed Ours-SWP policy is
-order-independent in all 23 tested configurations and reduces PageRank DRAM traffic by 1.57% relative to the best
-fixed allocation (oracle 2.30%). SpMV's large oracle gain is an L2 capacity-cliff artifact.
+original adaptive policy was trial-order dependent (different picks in 8 of 9 PageRank configurations; up to +18.8%
+traffic on BFS); the proposed Ours-SWP policy is order-independent and matches the per-kernel oracle in all 9 PageRank
+configurations, reducing DRAM traffic by up to 2.33% relative to the best fixed allocation and never increasing it.
+SpMV's large oracle gain is an L2 capacity-cliff artifact. (PageRank is final; SpMV, Jacobi and BFS are being
+finalised.)
 
 The simulator currently supports:
 
@@ -92,7 +94,7 @@ The simulator compares the following policies:
 - **Per-kernel oracle**: tries all kernel-size pairs and selects the best pair using measured traffic.
 - **Ours**: the original adaptive policy; profiles each candidate CTC size on a different iteration and selects a kernel-specific pair.
 - **Ours-SW**: profiles every candidate size on the same informative window from the same cache snapshot, with a switch-cost threshold.
-- **Ours-SWP** (proposed): like Ours-SW, but evaluates all 16 (K1,K2) pairs directly and skips the warm-up iteration.
+- **Ours-SWP** (proposed): like Ours-SW, but evaluates all 16 (K1,K2) pairs directly, skips the warm-up iteration, and gives each candidate one unscored shadow warm-up iteration before scoring.
 - **Flush-only control**: reproduces the oracle pair's L2 way flushes without its extra tag-cache ways.
 
 Details: `docs/ADAPTIVE_POLICY_IMPROVEMENT.md`.

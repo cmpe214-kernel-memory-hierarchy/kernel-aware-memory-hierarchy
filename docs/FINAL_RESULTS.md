@@ -19,8 +19,7 @@ reproduce the final numbers exactly.
 | **ATAX** | **final** (November 23, 2026; PolyBench model trace, `workloads/atax/`): 6 robustness configurations | VM runs, committed under `simulator/results/robustness/atax` |
 | **Connected components** | **final** (November 23, 2026; model trace, `workloads/cc/`): 6 robustness configurations | VM runs, committed under `simulator/results/robustness/cc` (trace regenerated, not committed) |
 | **Collaborative filtering** | **final** (November 23, 2026; model trace, `workloads/cf/`): 6 robustness configurations | VM runs, committed under `simulator/results/robustness/cf` (trace regenerated, not committed) |
-| Hash join | code ready (`workloads/hashjoin/`); VM run pending | - |
-| Video | not used: footprint 0.6 MiB, read-only, fits in L2 (no DRAM traffic); a larger-frame trace was requested | - |
+| Video | dropped: the provided traces have a 0.6 MiB read-only footprint, fit in the 4 MiB L2 and produce no DRAM traffic | - |
 
 ## 1. Setup
 
@@ -342,7 +341,7 @@ Draft captions are in `docs/FINAL_REPORT_OUTLINE.md`.
    -2.45%). Phase-aligned re-profiling recovers most of it (BFS +1.49%/+1.01%, coloring -7.05%, GNN -2.29%). PageRank
    is not affected.
 6. **Workload diversity.** Two of the nine workloads use the same graph (web-Google), connected components uses a
-   synthetic R-MAT graph; the video trace could not be used (it fits in L2); SpMV's default size sits on the L2 capacity
+   synthetic R-MAT graph; video was dropped (the provided traces fit in L2); SpMV's default size sits on the L2 capacity
    cliff (shown, not hidden, by the size sweep).
 7. **Footprint just inside L2 (GNN at 8 MiB).** When the whole footprint barely fits in L2, any CTC way pushes it out;
    a first-phase window does not see this and Ours-SWP picks (1,1), +1020% (+132% with re-profiling) on a 12.95 MB
@@ -430,7 +429,7 @@ done
 ```
 
 Optional, if time allows: rerun the Jacobi NVBit hardware trace with the current policies (the SpMV flush-only
-control is done), and add a larger-frame video trace through `tools/run_robustness.py`.
+control is done).
 
 ## 8. How the earlier work fits in the report
 

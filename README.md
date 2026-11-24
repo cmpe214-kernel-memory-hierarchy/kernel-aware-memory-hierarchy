@@ -87,6 +87,37 @@ SpMV uses a sparse matrix-vector multiplication workload.
 - Static trace repeated across simulator iterations
 - Generator: `workloads/spmv/gen_spmv_trace.py`
 
+### Graph coloring (Shweta's trace)
+
+- Trace file: `workloads/coloring/coloring.npz` (re-saved losslessly with `tools/convert_trace.py`)
+- Dynamic trace length: 300 iterations in three repeating phases (A, B, C)
+
+### GNN (Shweta's trace)
+
+- Trace file: `workloads/gnn/gnn_cuda.npz` (re-saved losslessly with `tools/convert_trace.py`)
+- Dynamic trace length: 48 iterations in four phases of 12
+
+### ATAX (PolyBench)
+
+- y = A^T (A x) on a 2080 x 2080 float matrix; K1 reads rows per thread (uncoalesced), K2 columns (coalesced)
+- Trace file: `workloads/atax/atax_2080.npz`; static, 20 iterations
+- Generator: `workloads/atax/gen_atax_trace.py`
+
+### Connected components
+
+- Label propagation on a Graph500-style R-MAT graph (scale 21: 2,097,152 vertices, 16,429,066 directed edges)
+- Static, 12 iterations; the trace is generated, not committed
+- Generator: `workloads/cc/gen_cc_trace.py`
+
+### Collaborative filtering
+
+- ALS-style matrix factorisation on a synthetic user-item graph (262,144 users, 8,192 items)
+- Static, 12 iterations; the trace is generated, not committed
+- Generator: `workloads/cf/gen_cf_trace.py`
+
+Each generator's README (`workloads/<name>/README.md`) states its model and, for connected components and
+collaborative filtering, the prediction written before the first run.
+
 ## Adaptive Policy
 
 The simulator compares the following policies:
@@ -151,13 +182,16 @@ The PageRank cache-way experiments used an 8 MiB L2 cache and 50 iterations.
 
 These are DRAM traffic results from the functional simulator model. They are not direct hardware speedup measurements.
 
-The PageRank results are stored under:
+These historical (original-policy) results are stored under:
 
 ```text
 simulator/results/pagerank_50_8mb_8way/
 simulator/results/pagerank_50_8mb_16way/
 simulator/results/pagerank_50_8mb_32way/
 ```
+
+The current results, written by `tools/run_pagerank_cache_matrix.sh`, are under
+`simulator/results/cacheway/pagerank_50_8mb_{8,16,32}way/`.
 
 ## Reproducing Experiments
 
@@ -205,25 +239,40 @@ FORCE=1 ./tools/run_pagerank_cache_matrix.sh
 .
 ├── README.md
 ├── docs/
-│   ├── CACHE_SET_WAY_EXPERIMENTS.md
+│   ├── FINAL_RESULTS.md               final numbers for the report (start here)
+│   ├── FINAL_REPORT_OUTLINE.md        report structure, figure captions
+│   ├── ADAPTIVE_POLICY_IMPROVEMENT.md Ours-SW / Ours-SWP design and results
+│   ├── ROBUSTNESS_AND_CONTROLS.md     flush-only control, robustness sweeps
+│   ├── SIMULATOR_VALIDATION.md        validation checks
+│   ├── SET_DUELING_DESIGN.md          future-work hardware design
 │   ├── EXPERIMENT_GUIDE.md
+│   ├── CACHE_SET_WAY_EXPERIMENTS.md
 │   ├── JACOBI_SPMV_WORKLOADS.md
-│   └── SIMULATOR_VALIDATION.md
+│   ├── NVBIT_VALIDATION.md
+│   └── figures/                       set-dueling design diagram (result figures: simulator/results/figures/)
 ├── simulator/
-│   ├── ctc_core.cpp
-│   ├── ctcsim.py
-│   ├── ref_model.py
-│   └── test_sim.py
+│   ├── ctc_core.cpp                   C++ core (built automatically into libctc.so)
+│   ├── ctcsim.py                      simulator driver and policies
+│   ├── ref_model.py                   Python reference model
+│   ├── test_sim.py                    simulator tests
+│   ├── test_reporting.py
+│   └── results/                       committed results (robustness/, policy/, cacheway/, figures/)
 ├── tests/
 │   ├── simulator/
 │   └── workloads/
 ├── tools/
-│   └── run_pagerank_cache_matrix.sh
+│   ├── run_all_experiments.sh         reproduce every result and figure
+│   ├── run_robustness.py              robustness sweeps per workload
+│   ├── run_pagerank_cache_matrix.sh   PageRank cache-way matrix
+│   ├── make_figures.py                report figures and tables
+│   ├── make_design_diagram.py         set-dueling diagram
+│   ├── check_l2_pycachesim.py         L2 cross-check against pycachesim
+│   ├── convert_trace.py               lossless trace re-save (offsets layout)
+│   └── nvbit/
 └── workloads/
-    ├── bfs/
-    ├── jacobi/
-    ├── pagerank/
-    └── spmv/
+    ├── pagerank/  bfs/  jacobi/  spmv/
+    ├── coloring/  gnn/                Shweta's traces
+    └── atax/  cc/  cf/                model-trace generators
 ```
 
 ## Experiment Output
@@ -243,6 +292,16 @@ All experiment results should be stored under:
 
 ```text
 simulator/results/
+```
+
+The final results are organised as:
+
+```text
+simulator/results/robustness/<workload>/<config>/   robustness sweeps (tools/run_robustness.py)
+simulator/results/robustness/robustness_<workload>.{csv,md}
+simulator/results/policy/                          periodic re-profiling runs
+simulator/results/cacheway/                        PageRank cache-way matrix
+simulator/results/figures/                         figures and generated report tables
 ```
 
 Use descriptive output names that include:
@@ -277,9 +336,55 @@ For every experiment, record:
 - Whether forward and reverse selections match
 - Machine memory and CPU information when relevant
 
+## Team and Contributions
+
+CMPE 214 project team: Amina Akhtar, Shweta, Shrivaikunth (Shri). What each person actually did (the original plan is
+below for reference).
+
+**Amina**
+- PageRank: CUDA implementation, NVBit tracing and the PageRank traces.
+- Simulator configuration: aligned the modeled baseline with paper-derived parameters where applicable, and
+  documented the remaining simulator-specific assumptions:
+  - Paper-derived settings: 128 B L2 line, 16-way 8 MiB baseline L2, LRU replacement, 2 KiB DRAM row buffer, and
+    32 B CTC line granularity (from the paper's HMS/CTC configuration).
+  - Simulator-specific settings: 256 B DRAM-cache lines, DRAM-cache capacity equal to 37.5% of the workload footprint,
+    CTC candidates of 0/1/2/4 ways, and four-way warm-up before measurement.
+  - The simulator does not reproduce the paper's complete hardware timing model.
+  - The reported PageRank experiments use an 8 MiB L2 through `--l2-mb 8`. The simulator CLI default remains 4 MiB;
+    other workloads use 4 MiB unless overridden.
+- Simulator validation: found and fixed simulator bugs; hand-traced checks; counter-identity and conservation checks on
+  every run; end-of-run flush; exact L2 cross-check against pycachesim; reference-model tests
+  (`simulator/test_sim.py`, `docs/SIMULATOR_VALIDATION.md`).
+- Controls and robustness: flush-only control, steady-window selection of best fixed and oracle, robustness sweeps
+  (DRAM-cache size, write-fetch, L2 size) and cache-way experiments; identified the SpMV gain as an L2 capacity-cliff
+  artifact (`docs/ROBUSTNESS_AND_CONTROLS.md`).
+- Adaptive policy: diagnosed the original policy's trial-order bias; designed and implemented Ours-SW (same-window
+  shadow profiling of each candidate CTC size, scoring K1/K2 combinations, switch-cost threshold) and Ours-SWP
+  (same-window shadow profiling of all 16 (K1,K2) pairs, each in its own cache copy, with a shadow warm-up), both with
+  periodic re-profiling
+  (`docs/ADAPTIVE_POLICY_IMPROVEMENT.md`); set-dueling hardware design as future work (`docs/SET_DUELING_DESIGN.md`).
+- Workloads: ATAX, connected-components and collaborative-filtering trace generators; support for
+  offset-format traces and the lossless trace converter; integrated Shweta's graph-coloring and GNN traces.
+- Final runs on the VM for PageRank, SpMV, graph coloring, GNN, ATAX, connected components and collaborative
+  filtering; figures pipeline (`tools/make_figures.py`, including the all-in-one heatmap); results documentation
+  (`docs/FINAL_RESULTS.md`), report outline, and review and merging of the team's pull requests.
+
+**Shweta**
+- Built the initial L2 / CTC / DRAM-cache simulator.
+- Added CTC switching cost and warm-up processing.
+- Ran the offline (per-kernel) oracle experiment.
+- Provided the graph-coloring and GNN traces.
+
+**Shrivaikunth (Shri)**
+- Added the Jacobi and SpMV workloads and ran them (`docs/JACOBI_SPMV_WORKLOADS.md`).
+- Checked the simulator's configuration against the original paper (the settings Amina applied, listed above).
+- Ran the SpMV NVBit flush-only control (`simulator/results/spmv_nvbit_control/`), providing evidence consistent with
+  the capacity-cliff artifact on the hardware trace.
+- Ran the final Jacobi and BFS robustness sweeps and the BFS re-profiling runs.
+
 ## Original Project Plan
 
-The original project plan used a five-week schedule.
+The original project plan used a five-week schedule (kept for reference; the actual contributions are above).
 
 | Week | Dates | Amina | Shweta | Shrivaikunth |
 |---|---|---|---|---|
@@ -288,7 +393,3 @@ The original project plan used a five-week schedule.
 | 3 | Nov 7–13 | Run fixed CTC experiments | Run the offline oracle experiment | Generate result graphs |
 | 4 | Nov 14–20 | Add the dynamic policy | Fix simulator bugs and connect the policy | Run all policies and reverse-order tests |
 | 5 | Nov 21–30 | Report, cleanup, and slides | Report, cleanup, and slides | Report, cleanup, and slides |
-
-## Team
-
-CMPE 214 project team.

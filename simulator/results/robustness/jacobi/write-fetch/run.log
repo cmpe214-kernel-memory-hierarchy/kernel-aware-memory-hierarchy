@@ -1,4 +1,4 @@
-$ python3 simulator/ctcsim.py --trace workloads/jacobi/jacobi_768.npz --iters 12 --jobs 2 --reverse-check --out simulator/results/robustness/jacobi/write-fetch --write-fetch
+$ /usr/bin/python3 /home/Shrivaikunth/Downloads/CMPE214KernelProject/kernel-aware-memory-hierarchy/simulator/ctcsim.py --trace /home/Shrivaikunth/Downloads/CMPE214KernelProject/kernel-aware-memory-hierarchy/workloads/jacobi/jacobi_768.npz --iters 12 --jobs 2 --reverse-check --out /home/Shrivaikunth/Downloads/CMPE214KernelProject/kernel-aware-memory-hierarchy/simulator/results/robustness/jacobi/write-fetch --write-fetch
 footprint 4.5 MiB | L2 2048 sets x 16 ways | DRAM-cache lines 6912 (1.7 MiB) | DRAM rows 864 | CTC sets/way 54
 trace: dynamic (12 iteration traces)
 accesses/iter: K1 108772, K2 39168
@@ -15,6 +15,8 @@ Ours                   2,2      170.32    162.99      4.63      2.69      0.01  
 Ours (reverse trials)  2,2      169.01    161.82      4.52      2.66      0.01    134.80   +2.16%    0.996
 Ours-SW                2,2      165.45    161.90      1.86      1.69      0.00    134.86   +0.01%    0.984
 Ours-SW (reverse)      2,2      165.45    161.90      1.86      1.69      0.00    134.86   +0.01%    0.984
+Ours-SWP               2,2      166.62    163.02      1.90      1.70      0.00    134.86   +0.71%    0.988
+Ours-SWP (reverse)     2,2      166.62    163.02      1.90      1.70      0.00    134.86   +0.71%    0.988
 
 == STEADY STATE: iterations 5-12 (initial trials excluded) ==
 policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
@@ -28,6 +30,8 @@ Ours                   2,2      110.29    107.93      1.23      1.12      0.00  
 Ours (reverse trials)  2,2      110.28    107.92      1.23      1.12      0.00     89.90   -0.01%    0.656
 Ours-SW                2,2      110.29    107.93      1.23      1.12      0.00     89.91   +0.00%    0.656
 Ours-SW (reverse)      2,2      110.29    107.93      1.23      1.12      0.00     89.91   +0.00%    0.656
+Ours-SWP               2,2      110.29    107.93      1.23      1.12      0.00     89.91   +0.00%    0.656
+Ours-SWP (reverse)     2,2      110.29    107.93      1.23      1.12      0.00     89.91   +0.00%    0.656
 
 == END-OF-RUN FLUSH (dirty L2 lines + dirty CTC tags still resident after the last iteration) ==
 NOT included in the totals above; use --final-flush to charge it
@@ -42,6 +46,8 @@ Ours                        0.00      0.00    0.002%
 Ours (reverse trials)       0.00      0.00    0.002%
 Ours-SW                     0.00      0.00    0.002%
 Ours-SW (reverse)           0.00      0.00    0.002%
+Ours-SWP                    0.00      0.00    0.002%
+Ours-SWP (reverse)          0.00      0.00    0.002%
 Accounting checks: PASSED on every kernel run, every policy (counter identities + conservation)
 
 Ours selected phase pairs (K1,K2) = [(2, 2)]
@@ -54,6 +60,7 @@ Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21
 Oracle picked (K1,K2) = (2, 2); Best fixed and oracle selected on the steady window
 Reverse-order phase picks = [(2, 2)] -> SAME as forward
 Ours-SW picks = [(2, 2)]; reverse = [(2, 2)] -> SAME
+Ours-SWP picks = [(2, 2)]; reverse = [(2, 2)] -> SAME
 
 Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
   size   K1 MB    K2 MB
@@ -62,4 +69,4 @@ Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
   2      55.05     55.24
   4      55.16     59.82
 
-Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in simulator/results/robustness/jacobi/write-fetch/
+Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in /home/Shrivaikunth/Downloads/CMPE214KernelProject/kernel-aware-memory-hierarchy/simulator/results/robustness/jacobi/write-fetch/

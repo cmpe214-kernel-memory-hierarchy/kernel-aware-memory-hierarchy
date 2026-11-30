@@ -15,6 +15,8 @@ Ours                   0,0;0,0;4,4;4,4;0,0    158.32    137.08     12.96      7.
 Ours (reverse trials)  4,1;4,4;0,0;0,0;4,4    155.71    142.67      7.39      5.01      0.63    104.72   +7.71%    0.853
 Ours-SW                4,4;1,1;1,1;1,1;1,1    145.49    137.43      4.44      3.60      0.02    102.89   +0.64%    0.814
 Ours-SW (reverse)      4,4;1,1;1,1;1,1;1,1    145.49    137.43      4.44      3.60      0.02    102.89   +0.64%    0.814
+Ours-SWP               4,4;1,1;1,2;1,2;1,2    146.70    138.76      4.34      3.54      0.06    103.61   +1.48%    0.820
+Ours-SWP (reverse)     4,4;1,1;1,2;1,2;1,2    146.70    138.76      4.34      3.54      0.06    103.61   +1.48%    0.820
 
 == STEADY STATE: iterations 5-33 (initial trials excluded) ==
 policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
@@ -29,6 +31,8 @@ Ours                   0,0;0,0;4,4;4,4;0,0    158.07    136.85     12.94      7.
 Ours (reverse trials)  4,1;4,4;0,0;0,0;4,4    155.42    142.44      7.36      4.99      0.63    104.50   +7.71%    0.852
 Ours-SW                4,4;1,1;1,1;1,1;1,1    145.24    137.20      4.42      3.60      0.02    102.67   +0.65%    0.812
 Ours-SW (reverse)      4,4;1,1;1,1;1,1;1,1    145.24    137.20      4.42      3.60      0.02    102.67   +0.65%    0.812
+Ours-SWP               4,4;1,1;1,2;1,2;1,2    146.45    138.53      4.32      3.54      0.06    103.39   +1.49%    0.819
+Ours-SWP (reverse)     4,4;1,1;1,2;1,2;1,2    146.45    138.53      4.32      3.54      0.06    103.39   +1.49%    0.819
 
 == END-OF-RUN FLUSH (dirty L2 lines + dirty CTC tags still resident after the last iteration) ==
 NOT included in the totals above; use --final-flush to charge it
@@ -44,6 +48,8 @@ Ours                        0.47      0.10    0.298%
 Ours (reverse trials)       0.43      0.09    0.277%
 Ours-SW                     0.43      0.12    0.296%
 Ours-SW (reverse)           0.43      0.12    0.296%
+Ours-SWP                    0.44      0.13    0.299%
+Ours-SWP (reverse)          0.44      0.13    0.299%
 Accounting checks: PASSED on every kernel run, every policy (counter identities + conservation)
 
 Ours selected phase pairs (K1,K2) = [(0, 0), (0, 0), (4, 4), (4, 4), (0, 0)]
@@ -54,6 +60,8 @@ Flush-only control: both kernels at k=1, with the oracle pair's data-way flushes
 Reverse-order phase picks = [(4, 1), (4, 4), (0, 0), (0, 0), (4, 4)] -> DIFFERENT (trial order bias!)
 Ours-SW picks = [(4, 4), (1, 1), (1, 1), (1, 1), (1, 1)]; reverse = [(4, 4), (1, 1), (1, 1), (1, 1), (1, 1)] -> SAME
   switch-cost threshold kept the incumbent in 2 of 5 phases
+Ours-SWP picks = [(4, 4), (1, 1), (1, 2), (1, 2), (1, 2)]; reverse = [(4, 4), (1, 1), (1, 2), (1, 2), (1, 2)] -> SAME
+  switch-cost threshold kept the incumbent in 1 of 5 phases
 
 Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
   size   K1 MB    K2 MB

@@ -66,7 +66,7 @@ reads the `summary.json` files and writes to `simulator/results/figures/`:
 
 | File | Content |
 |---|---|
-| `fig_policy_comparison.png/.pdf` | (a) steady-state DRAM traffic of each policy relative to best fixed, per workload and geometric mean; (b) trial-order sensitivity, the forward/reverse difference |
+| `fig_policy_comparison.png/.pdf` | (a) steady-state DRAM traffic of each policy relative to best fixed, per workload and geometric mean (SpMV left out: capacity-cliff artifact); (b) trial-order sensitivity, the forward/reverse difference |
 | `fig_robustness.png/.pdf` | one panel per workload: original `Ours`, `Ours-SWP` and the oracle relative to best fixed in every robustness configuration |
 | `fig_cacheway.png/.pdf` | PageRank at 8/16/32 ways (8 MiB L2), all policies |
 | `report_tables.md` | every result table of the report, generated from the same runs; copy numbers from here into `docs/FINAL_RESULTS.md` |

@@ -147,3 +147,46 @@ The table reports modeled DRAM traffic over the steady-state window, iterations 
 Jacobi's small forward improvement is not robust: reversing the trial order changes the selected allocation and makes it 3.08% worse than best fixed. SpMV's forward and reverse choices agree, but the current adaptive method is approximately tied with or slightly worse than best fixed. The SpMV oracle demonstrates that a substantially better allocation exists, but the current isolated-kernel scoring rule does not select it. These results therefore identify policy-selection work to do; they do not support a general claim that the adaptive method already beats the best fixed policy.
 
 The raw text traces are not committed because they total roughly 1.5 GiB and contain run-specific CUDA virtual addresses. The compact result artifacts and full reproduction procedure are committed instead. Additional trace properties and interpretation are recorded in `docs/NVBIT_VALIDATION.md`.
+
+## SpMV NVBit flush-only control (November 22, 2026)
+
+The existing RTX 5090 capture was replayed using the simulator from
+`amina/sim-invariants-endflush-l2-crosscheck`. This tests whether periodic L2
+way flushing explains the oracle gain observed above. The control runs both
+kernels at k=0 and reproduces the oracle's data-way flushes without providing
+extra tag-cache ways.
+
+```bash
+mkdir -p simulator/results/spmv_nvbit_control
+env -u LD_LIBRARY_PATH MPLCONFIGDIR=/tmp/cmpe214-matplotlib \
+  python3 simulator/ctcsim.py \
+  --trace /tmp/spmv_32768x16x12_nvbit.npz \
+  --iters 12 --jobs 1 --no-dedupe --reverse-check \
+  --out simulator/results/spmv_nvbit_control \
+  > simulator/results/spmv_nvbit_control/run.log 2>&1
+```
+
+Defaults are a 4 MiB, 16-way L2 and steady-window policy selection. The
+steady window covers iterations 5-12; end-of-run flush traffic is reported
+separately and excluded from these totals.
+
+| Policy | Allocation | Steady DRAM bytes | vs best fixed |
+|---|---|---:|---:|
+| Best fixed | `(0,0)` | 49,331,808 | 0.00% |
+| Per-kernel oracle | `(0,1)` | 39,529,440 | -19.8703% |
+| Flush-only control | k=0 with oracle flushes | 39,518,080 | -19.8933% |
+
+The control uses 11,360 fewer bytes than the oracle (0.029% of oracle
+traffic). Thus the flushing control reproduces the oracle gain on real
+NVBit-captured addresses, consistent with the L2 capacity-cliff explanation
+in `docs/ROBUSTNESS_AND_CONTROLS.md`. This result does not establish a
+tag-cache benefit. It also revises the earlier interpretation that this
+oracle gap primarily demonstrated an opportunity for better CTC selection.
+Input-size dependence was tested on model traces by Amina; this single
+NVBit capture does not independently establish that size dependence.
+
+The log reports `Accounting checks: PASSED` for every kernel and policy.
+`simulator/test_sim.py` passed, including accounting and flush-control tests;
+its optional pycachesim cross-check was skipped because pycachesim was not
+installed in this environment. Summary CSV/JSON, iteration CSV, traffic plot,
+and the complete run log are saved in `simulator/results/spmv_nvbit_control/`.

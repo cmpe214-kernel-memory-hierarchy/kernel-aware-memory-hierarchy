@@ -45,12 +45,36 @@
    "decisions": [
     "best"
    ]
+  },
+  "Ours-SWP": {
+   "picks": [
+    [
+     4,
+     4
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
+  },
+  "Ours-SWP (reverse)": {
+   "picks": [
+    [
+     4,
+     4
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
   }
  },
  "profile_iters": 1,
  "profile_max": 8,
+ "skip_warmup": 1,
+ "shadow_warm": 1,
  "switch_margin": 0.0,
- "policies": "orig,sw",
+ "policies": "orig,sw,pair",
  "oracle_pick": [
   2,
   4
@@ -310,6 +334,56 @@
   },
   {
    "policy": "Ours-SW (reverse)",
+   "k1_k2": "4,4",
+   "all_dram_B": 148045760,
+   "all_data_B": 141518080,
+   "all_tag_probe_B": 3373632,
+   "all_tag_update_B": 3154048,
+   "all_switch_B": 0,
+   "all_scm_B": 113376256,
+   "all_ctc_hit_rate": 0.8482611912157124,
+   "all_proxy_ms": 0.8169438,
+   "steady_dram_B": 147784064,
+   "steady_data_B": 141277824,
+   "steady_tag_probe_B": 3353760,
+   "steady_tag_update_B": 3152480,
+   "steady_switch_B": 0,
+   "steady_scm_B": 113143296,
+   "steady_ctc_hit_rate": 0.8489447536028849,
+   "steady_proxy_ms": 0.815398,
+   "end_flush_dram_B": 233952,
+   "end_flush_scm_B": 558720,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.17801273177545668,
+   "steady_vs_best_fixed_pct": 0.18473942976343982
+  },
+  {
+   "policy": "Ours-SWP",
+   "k1_k2": "4,4",
+   "all_dram_B": 148045760,
+   "all_data_B": 141518080,
+   "all_tag_probe_B": 3373632,
+   "all_tag_update_B": 3154048,
+   "all_switch_B": 0,
+   "all_scm_B": 113376256,
+   "all_ctc_hit_rate": 0.8482611912157124,
+   "all_proxy_ms": 0.8169438,
+   "steady_dram_B": 147784064,
+   "steady_data_B": 141277824,
+   "steady_tag_probe_B": 3353760,
+   "steady_tag_update_B": 3152480,
+   "steady_switch_B": 0,
+   "steady_scm_B": 113143296,
+   "steady_ctc_hit_rate": 0.8489447536028849,
+   "steady_proxy_ms": 0.815398,
+   "end_flush_dram_B": 233952,
+   "end_flush_scm_B": 558720,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.17801273177545668,
+   "steady_vs_best_fixed_pct": 0.18473942976343982
+  },
+  {
+   "policy": "Ours-SWP (reverse)",
    "k1_k2": "4,4",
    "all_dram_B": 148045760,
    "all_data_B": 141518080,

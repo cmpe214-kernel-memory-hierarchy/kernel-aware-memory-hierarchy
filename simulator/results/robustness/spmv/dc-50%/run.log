@@ -1,4 +1,4 @@
-$ python3 simulator/ctcsim.py --trace workloads/spmv/spmv_32768.npz --iters 12 --jobs 2 --reverse-check --out simulator/results/robustness/spmv/dc-50% --dc-ratio 0.5
+$ /usr/bin/python3 /home/codemorpho/Desktop/214/project/kernel-aware-memory-hierarchy/simulator/ctcsim.py --trace /home/codemorpho/Desktop/214/project/kernel-aware-memory-hierarchy/workloads/spmv/spmv_32768.npz --iters 12 --jobs 2 --reverse-check --out /home/codemorpho/Desktop/214/project/kernel-aware-memory-hierarchy/simulator/results/robustness/spmv/dc-50% --dc-ratio 0.5
 footprint 4.4 MiB | L2 2048 sets x 16 ways | DRAM-cache lines 8960 (2.2 MiB) | DRAM rows 1120 | CTC sets/way 70
 trace: static (1 iteration traces)
 accesses/iter: K1 1000759, K2 3072
@@ -16,6 +16,8 @@ Ours                   4,0       76.95     74.42      1.58      0.90      0.06  
 Ours (reverse trials)  4,0       76.97     74.42      1.58      0.90      0.07     48.12   +1.98%    0.410
 Ours-SW                4,0       75.76     74.75      0.55      0.39      0.07     48.41   +0.38%    0.407
 Ours-SW (reverse)      4,0       75.76     74.75      0.55      0.39      0.07     48.41   +0.38%    0.407
+Ours-SWP               1,4       41.74     41.11      0.39      0.24      0.01     21.17  -44.69%    0.206
+Ours-SWP (reverse)     1,4       41.74     41.11      0.39      0.24      0.01     21.17  -44.69%    0.206
 
 == STEADY STATE: iterations 5-12 (initial trials excluded) ==
 policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
@@ -30,6 +32,8 @@ Ours                   4,0       50.52     49.84      0.37      0.26      0.05  
 Ours (reverse trials)  4,0       50.45     49.75      0.37      0.25      0.07     32.24   +0.28%    0.271
 Ours-SW                4,0       50.51     49.84      0.37      0.25      0.05     32.27   +0.41%    0.271
 Ours-SW (reverse)      4,0       50.51     49.84      0.37      0.25      0.05     32.27   +0.41%    0.271
+Ours-SWP               1,4       16.54     16.25      0.21      0.08      0.00      5.11  -67.11%    0.071
+Ours-SWP (reverse)     1,4       16.54     16.25      0.21      0.08      0.00      5.11  -67.11%    0.071
 
 == END-OF-RUN FLUSH (dirty L2 lines + dirty CTC tags still resident after the last iteration) ==
 NOT included in the totals above; use --final-flush to charge it
@@ -45,6 +49,8 @@ Ours                        0.05      0.21    0.068%
 Ours (reverse trials)       0.05      0.21    0.068%
 Ours-SW                     0.05      0.21    0.069%
 Ours-SW (reverse)           0.05      0.21    0.069%
+Ours-SWP                    0.00      0.22    0.011%
+Ours-SWP (reverse)          0.00      0.22    0.011%
 Accounting checks: PASSED on every kernel run, every policy (counter identities + conservation)
 
 Ours selected phase pairs (K1,K2) = [(4, 0)]
@@ -58,6 +64,7 @@ Oracle picked (K1,K2) = (0, 2); Best fixed and oracle selected on the steady win
 Flush-only control: both kernels at k=0, with the oracle pair's data-way flushes but no extra tag-cache ways
 Reverse-order phase picks = [(4, 0)] -> SAME as forward
 Ours-SW picks = [(4, 0)]; reverse = [(4, 0)] -> SAME
+Ours-SWP picks = [(1, 4)]; reverse = [(1, 4)] -> SAME
 
 Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
   size   K1 MB    K2 MB
@@ -66,4 +73,4 @@ Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
   2      50.01      0.30
   4      49.89      0.50
 
-Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in simulator/results/robustness/spmv/dc-50%/
+Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in /home/codemorpho/Desktop/214/project/kernel-aware-memory-hierarchy/simulator/results/robustness/spmv/dc-50%/

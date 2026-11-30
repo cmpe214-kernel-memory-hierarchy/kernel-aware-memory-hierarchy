@@ -45,12 +45,36 @@
    "decisions": [
     "best"
    ]
+  },
+  "Ours-SWP": {
+   "picks": [
+    [
+     2,
+     2
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
+  },
+  "Ours-SWP (reverse)": {
+   "picks": [
+    [
+     2,
+     2
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
   }
  },
  "profile_iters": 1,
  "profile_max": 8,
+ "skip_warmup": 1,
+ "shadow_warm": 1,
  "switch_margin": 0.0,
- "policies": "orig,sw",
+ "policies": "orig,sw,pair",
  "oracle_pick": [
   2,
   2
@@ -306,6 +330,56 @@
    "end_flush_scm_B": 128,
    "end_flush_included": 0,
    "all_vs_best_fixed_pct": 0.005164950058622183,
+   "steady_vs_best_fixed_pct": 0.0
+  },
+  {
+   "policy": "Ours-SWP",
+   "k1_k2": "2,2",
+   "all_dram_B": 174716416,
+   "all_data_B": 170943488,
+   "all_tag_probe_B": 1990784,
+   "all_tag_update_B": 1778688,
+   "all_switch_B": 3456,
+   "all_scm_B": 141414912,
+   "all_ctc_hit_rate": 0.9436889477838363,
+   "all_proxy_ms": 0.9879104,
+   "steady_dram_B": 115649024,
+   "steady_data_B": 113176576,
+   "steady_tag_probe_B": 1292800,
+   "steady_tag_update_B": 1179648,
+   "steady_switch_B": 0,
+   "steady_scm_B": 94276608,
+   "steady_ctc_hit_rate": 0.9451480459670236,
+   "steady_proxy_ms": 0.6560176000000001,
+   "end_flush_dram_B": 3488,
+   "end_flush_scm_B": 128,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.7144601631091229,
+   "steady_vs_best_fixed_pct": 0.0
+  },
+  {
+   "policy": "Ours-SWP (reverse)",
+   "k1_k2": "2,2",
+   "all_dram_B": 174716416,
+   "all_data_B": 170943488,
+   "all_tag_probe_B": 1990784,
+   "all_tag_update_B": 1778688,
+   "all_switch_B": 3456,
+   "all_scm_B": 141414912,
+   "all_ctc_hit_rate": 0.9436889477838363,
+   "all_proxy_ms": 0.9879104,
+   "steady_dram_B": 115649024,
+   "steady_data_B": 113176576,
+   "steady_tag_probe_B": 1292800,
+   "steady_tag_update_B": 1179648,
+   "steady_switch_B": 0,
+   "steady_scm_B": 94276608,
+   "steady_ctc_hit_rate": 0.9451480459670236,
+   "steady_proxy_ms": 0.6560176000000001,
+   "end_flush_dram_B": 3488,
+   "end_flush_scm_B": 128,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.7144601631091229,
    "steady_vs_best_fixed_pct": 0.0
   }
  ]

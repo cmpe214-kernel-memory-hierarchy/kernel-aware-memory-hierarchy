@@ -45,12 +45,36 @@
    "decisions": [
     "best"
    ]
+  },
+  "Ours-SWP": {
+   "picks": [
+    [
+     0,
+     0
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
+  },
+  "Ours-SWP (reverse)": {
+   "picks": [
+    [
+     0,
+     0
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
   }
  },
  "profile_iters": 1,
  "profile_max": 8,
+ "skip_warmup": 1,
+ "shadow_warm": 1,
  "switch_margin": 0.0,
- "policies": "orig,sw",
+ "policies": "orig,sw,pair",
  "oracle_pick": [
   0,
   0
@@ -306,6 +330,56 @@
    "end_flush_scm_B": 262144,
    "end_flush_included": 0,
    "all_vs_best_fixed_pct": 338.1322263122902,
+   "steady_vs_best_fixed_pct": "N/A"
+  },
+  {
+   "policy": "Ours-SWP",
+   "k1_k2": "0,0",
+   "all_dram_B": 21990880,
+   "all_data_B": 21186048,
+   "all_tag_probe_B": 465408,
+   "all_tag_update_B": 332640,
+   "all_switch_B": 6784,
+   "all_scm_B": 14289408,
+   "all_ctc_hit_rate": 0.8696949334766833,
+   "all_proxy_ms": 0.1133759,
+   "steady_dram_B": 0,
+   "steady_data_B": 0,
+   "steady_tag_probe_B": 0,
+   "steady_tag_update_B": 0,
+   "steady_switch_B": 0,
+   "steady_scm_B": 0,
+   "steady_ctc_hit_rate": 0.0,
+   "steady_proxy_ms": 0.0,
+   "end_flush_dram_B": 65536,
+   "end_flush_scm_B": 262144,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 1014.3966789368706,
+   "steady_vs_best_fixed_pct": "N/A"
+  },
+  {
+   "policy": "Ours-SWP (reverse)",
+   "k1_k2": "0,0",
+   "all_dram_B": 21990880,
+   "all_data_B": 21186048,
+   "all_tag_probe_B": 465408,
+   "all_tag_update_B": 332640,
+   "all_switch_B": 6784,
+   "all_scm_B": 14289408,
+   "all_ctc_hit_rate": 0.8696949334766833,
+   "all_proxy_ms": 0.1133759,
+   "steady_dram_B": 0,
+   "steady_data_B": 0,
+   "steady_tag_probe_B": 0,
+   "steady_tag_update_B": 0,
+   "steady_switch_B": 0,
+   "steady_scm_B": 0,
+   "steady_ctc_hit_rate": 0.0,
+   "steady_proxy_ms": 0.0,
+   "end_flush_dram_B": 65536,
+   "end_flush_scm_B": 262144,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 1014.3966789368706,
    "steady_vs_best_fixed_pct": "N/A"
   }
  ]

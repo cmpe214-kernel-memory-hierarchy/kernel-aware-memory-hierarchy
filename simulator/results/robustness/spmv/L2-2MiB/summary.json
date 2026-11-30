@@ -45,12 +45,36 @@
    "decisions": [
     "best"
    ]
+  },
+  "Ours-SWP": {
+   "picks": [
+    [
+     1,
+     1
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
+  },
+  "Ours-SWP (reverse)": {
+   "picks": [
+    [
+     1,
+     1
+    ]
+   ],
+   "decisions": [
+    "best"
+   ]
   }
  },
  "profile_iters": 1,
  "profile_max": 8,
+ "skip_warmup": 1,
+ "shadow_warm": 1,
  "switch_margin": 0.0,
- "policies": "orig,sw",
+ "policies": "orig,sw,pair",
  "oracle_pick": [
   1,
   1
@@ -306,6 +330,56 @@
    "end_flush_scm_B": 183552,
    "end_flush_included": 0,
    "all_vs_best_fixed_pct": 0.026869791755162457,
+   "steady_vs_best_fixed_pct": 0.0
+  },
+  {
+   "policy": "Ours-SWP",
+   "k1_k2": "1,1",
+   "all_dram_B": 81048416,
+   "all_data_B": 79355904,
+   "all_tag_probe_B": 855680,
+   "all_tag_update_B": 831744,
+   "all_switch_B": 5088,
+   "all_scm_B": 54464512,
+   "all_ctc_hit_rate": 0.9371480147798535,
+   "all_proxy_ms": 0.4234779,
+   "steady_dram_B": 53985536,
+   "steady_data_B": 52851712,
+   "steady_tag_probe_B": 576512,
+   "steady_tag_update_B": 557312,
+   "steady_switch_B": 0,
+   "steady_scm_B": 36286464,
+   "steady_ctc_hit_rate": 0.9364398408173633,
+   "steady_proxy_ms": 0.2821,
+   "end_flush_dram_B": 4544,
+   "end_flush_scm_B": 183552,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.08060937526548738,
+   "steady_vs_best_fixed_pct": 0.0
+  },
+  {
+   "policy": "Ours-SWP (reverse)",
+   "k1_k2": "1,1",
+   "all_dram_B": 81048416,
+   "all_data_B": 79355904,
+   "all_tag_probe_B": 855680,
+   "all_tag_update_B": 831744,
+   "all_switch_B": 5088,
+   "all_scm_B": 54464512,
+   "all_ctc_hit_rate": 0.9371480147798535,
+   "all_proxy_ms": 0.4234779,
+   "steady_dram_B": 53985536,
+   "steady_data_B": 52851712,
+   "steady_tag_probe_B": 576512,
+   "steady_tag_update_B": 557312,
+   "steady_switch_B": 0,
+   "steady_scm_B": 36286464,
+   "steady_ctc_hit_rate": 0.9364398408173633,
+   "steady_proxy_ms": 0.2821,
+   "end_flush_dram_B": 4544,
+   "end_flush_scm_B": 183552,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 0.08060937526548738,
    "steady_vs_best_fixed_pct": 0.0
   }
  ]

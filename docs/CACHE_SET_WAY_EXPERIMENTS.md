@@ -32,12 +32,26 @@ RESULT: ALL TESTS PASSED
 
 ## PageRank Experiment
 
-> **Status: historical results.** The numbers in this section were produced before the improved policies
-> (Ours-SW, Ours-SWP), the steady-window selection of best fixed and oracle, and the accounting checks. They are kept
-> for reference. The current cache-way results are produced by `tools/run_pagerank_cache_matrix.sh` into
-> `simulator/results/cacheway/` and summarised in `simulator/results/figures/report_tables.md` and
-> `docs/FINAL_RESULTS.md`. Best-fixed traffic is unchanged by these changes (the 16-way value, 2,690.22 MB, is
-> reproduced exactly); the adaptive picks are what changed.
+### Current results (final, November 22, 2026)
+
+All policies, 8 MiB L2, 50 iterations, steady state (iterations 5-50) relative to best fixed. Produced by
+`tools/run_pagerank_cache_matrix.sh` into `simulator/results/cacheway/`.
+
+| L2 ways | L2 sets | Best fixed | Oracle | Ours fwd / rev | Ours-SW | **Ours-SWP** |
+|---:|---:|---|---:|---|---:|---:|
+| 8 | 8,192 | (0,0) 3,039.59 MB | (0,1) -1.81% | (0,2) -1.34% / (0,1) -1.81% | (0,1) -1.81% | **(0,1) -1.81%** |
+| 16 | 4,096 | (0,0) 2,690.22 MB | (0,1) -2.30% | (1,2) +0.17% / (0,1) -2.30% | (1,2) +0.20% | **(0,1) -2.30%** |
+| 32 | 2,048 | (1,1) 2,246.15 MB | (1,4) -0.12% | (1,2) -0.09% / (1,1) +0.02% | (1,1) +0.00% | **(1,4) -0.12%** |
+
+- Higher associativity lowers PageRank's traffic: best fixed falls 26% from 8 to 32 ways.
+- The per-kernel opportunity is largest at 16 ways and nearly vanishes at 32 ways.
+- Ours-SWP matches the oracle at every associativity, in both candidate orders; the original policy's forward and
+  reverse picks differ at all three.
+- Best-fixed values are identical to the historical runs below; only the adaptive columns changed.
+
+### Historical results (original policy only)
+
+> Kept for reference; produced before the improved policies and the steady-window selection of best fixed and oracle.
 
 The PageRank trace contains 50 dynamic iteration traces generated from the Web-Google graph.
 

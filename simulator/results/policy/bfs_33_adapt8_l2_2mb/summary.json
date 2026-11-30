@@ -101,12 +101,76 @@
     "kept: saving 204 B <= switch 4576 B + margin",
     "kept: saving 160 B <= switch 108672 B + margin"
    ]
+  },
+  "Ours-SWP": {
+   "picks": [
+    [
+     4,
+     4
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "decisions": [
+    "best",
+    "best",
+    "best",
+    "best",
+    "kept: saving 0 B <= switch 0 B + margin"
+   ]
+  },
+  "Ours-SWP (reverse)": {
+   "picks": [
+    [
+     4,
+     4
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ],
+   "decisions": [
+    "best",
+    "best",
+    "best",
+    "best",
+    "kept: saving 0 B <= switch 0 B + margin"
+   ]
   }
  },
  "profile_iters": 1,
  "profile_max": 8,
+ "skip_warmup": 1,
+ "shadow_warm": 1,
  "switch_margin": 0.0,
- "policies": "orig,sw",
+ "policies": "orig,sw,pair",
  "oracle_pick": [
   1,
   2
@@ -388,6 +452,56 @@
    "end_flush_included": 0,
    "all_vs_best_fixed_pct": 0.6417938647276197,
    "steady_vs_best_fixed_pct": 0.6543506067230189
+  },
+  {
+   "policy": "Ours-SWP",
+   "k1_k2": "4,4;1,1;1,2;1,2;1,2",
+   "all_dram_B": 153827840,
+   "all_data_B": 145503872,
+   "all_tag_probe_B": 4547936,
+   "all_tag_update_B": 3715584,
+   "all_switch_B": 60448,
+   "all_scm_B": 108648064,
+   "all_ctc_hit_rate": 0.811438184686376,
+   "all_proxy_ms": 0.8202372,
+   "steady_dram_B": 153567200,
+   "steady_data_B": 145263616,
+   "steady_tag_probe_B": 4527936,
+   "steady_tag_update_B": 3715200,
+   "steady_switch_B": 60448,
+   "steady_scm_B": 108415104,
+   "steady_ctc_hit_rate": 0.8120262396480125,
+   "steady_proxy_ms": 0.8186947,
+   "end_flush_dram_B": 460608,
+   "end_flush_scm_B": 132480,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 1.479511973206869,
+   "steady_vs_best_fixed_pct": 1.4936070749385832
+  },
+  {
+   "policy": "Ours-SWP (reverse)",
+   "k1_k2": "4,4;1,1;1,2;1,2;1,2",
+   "all_dram_B": 153827840,
+   "all_data_B": 145503872,
+   "all_tag_probe_B": 4547936,
+   "all_tag_update_B": 3715584,
+   "all_switch_B": 60448,
+   "all_scm_B": 108648064,
+   "all_ctc_hit_rate": 0.811438184686376,
+   "all_proxy_ms": 0.8202372,
+   "steady_dram_B": 153567200,
+   "steady_data_B": 145263616,
+   "steady_tag_probe_B": 4527936,
+   "steady_tag_update_B": 3715200,
+   "steady_switch_B": 60448,
+   "steady_scm_B": 108415104,
+   "steady_ctc_hit_rate": 0.8120262396480125,
+   "steady_proxy_ms": 0.8186947,
+   "end_flush_dram_B": 460608,
+   "end_flush_scm_B": 132480,
+   "end_flush_included": 0,
+   "all_vs_best_fixed_pct": 1.479511973206869,
+   "steady_vs_best_fixed_pct": 1.4936070749385832
   }
  ]
 }

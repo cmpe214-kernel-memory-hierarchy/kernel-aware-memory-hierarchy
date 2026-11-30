@@ -1,0 +1,61 @@
+footprint 4.4 MiB | L2 2048 sets x 16 ways | DRAM-cache lines 6720 (1.6 MiB) | DRAM rows 840 | CTC sets/way 53
+trace: dynamic (12 iteration traces)
+accesses/iter: K1 1001783, K2 3072
+
+== ALL 12 iterations (ours includes the 4 trial iterations) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0       71.76     56.95     10.83      3.98      0.00     33.80   +0.00%    0.346
+Fixed-1                1,1      108.61    106.30      1.35      0.96      0.00     59.77  +51.35%    0.552
+Fixed-2                2,2      154.78    151.81      1.72      1.25      0.00     84.98 +115.69%    0.786
+Fixed-4                4,4      242.18    238.01      2.33      1.84      0.00    137.99 +237.48%    1.246
+Best fixed             0,0       71.76     56.95     10.83      3.98      0.00     33.80   +0.00%    0.346
+Per-kernel oracle      0,1       59.96     47.51      9.34      3.09      0.01     26.61  -16.45%    0.284
+Flush-only control     0*        59.95     47.50      9.35      3.09      0.01     26.60  -16.46%    0.284
+Ours                   0,0       95.97     83.88      8.66      3.38      0.06     48.96  +33.73%    0.475
+Ours (reverse trials)  0,0       95.13     83.42      8.45      3.26      0.00     48.55  +32.57%    0.471
+
+== STEADY STATE: iterations 5-12 (initial trials excluded) ==
+policy                 k1,k2   DRAM MB      data  tagProbe    tagUpd    switch    SCM MB vsBestFx  time ms
+Fixed-0                0,0       47.05     37.34      7.11      2.60      0.00     22.10   +0.00%    0.227
+Fixed-1                1,1       72.20     70.68      0.89      0.63      0.00     39.71  +53.47%    0.367
+Fixed-2                2,2      103.02    101.04      1.14      0.83      0.00     56.51 +118.97%    0.523
+Fixed-4                4,4      161.50    158.72      1.55      1.23      0.00     92.03 +243.28%    0.831
+Best fixed             0,0       47.05     37.34      7.11      2.60      0.00     22.10   +0.00%    0.227
+Per-kernel oracle      0,1       37.70     29.87      5.93      1.89      0.00     16.40  -19.87%    0.177
+Flush-only control     0*        37.69     29.86      5.93      1.89      0.01     16.40  -19.89%    0.177
+Ours                   0,0       47.59     37.76      7.18      2.65      0.00     22.51   +1.16%    0.230
+Ours (reverse trials)  0,0       47.04     37.33      7.11      2.60      0.00     22.09   -0.02%    0.227
+
+== END-OF-RUN FLUSH (dirty L2 lines + dirty CTC tags still resident after the last iteration) ==
+NOT included in the totals above; use --final-flush to charge it
+policy                   DRAM MB    SCM MB   % of all
+Fixed-0                     0.16      0.17    0.228%
+Fixed-1                     0.02      0.24    0.016%
+Fixed-2                     0.01      0.25    0.006%
+Fixed-4                     0.01      0.24    0.004%
+Best fixed                  0.16      0.17    0.228%
+Per-kernel oracle           0.09      0.16    0.152%
+Flush-only control          0.16      0.16    0.271%
+Ours                        0.16      0.17    0.171%
+Ours (reverse trials)       0.16      0.17    0.172%
+Accounting checks: PASSED on every kernel run, every policy (counter identities + conservation)
+
+Ours selected phase pairs (K1,K2) = [(0, 0)]
+Score table for final phase (best 5): total, k1, k2, T1, T2, S12, S21
+  7272256  k1=0 k2=0  T1=7272256 T2=0 S12=0 S21=0
+  7275008  k1=0 k2=1  T1=7272256 T2=0 S12=2048 S21=704
+  7341120  k1=0 k2=2  T1=7272256 T2=1312 S12=65920 S21=1632
+  7412512  k1=0 k2=4  T1=7272256 T2=6784 S12=129792 S21=3680
+  9714560  k1=1 k2=1  T1=9714560 T2=0 S12=0 S21=0
+Oracle picked (K1,K2) = (0, 1); Best fixed and oracle selected on the steady window
+Flush-only control: both kernels at k=0, with the oracle pair's data-way flushes but no extra tag-cache ways
+Reverse-order phase picks = [(0, 0)] -> SAME as forward
+
+Per-kernel DRAM traffic by fixed CTC size, steady state (MB):
+  size   K1 MB    K2 MB
+  0      47.05      0.00
+  1      72.20      0.00
+  2     103.01      0.01
+  4     161.43      0.06
+
+Saved summary.csv, summary.json, ours_iterations.csv, traffic.png in simulator/results/spmv_nvbit_control/

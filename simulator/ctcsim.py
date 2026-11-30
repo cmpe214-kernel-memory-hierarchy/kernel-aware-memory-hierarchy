@@ -172,6 +172,22 @@ def parse_text_trace(path):
     return np.array(a, dtype=np.uint64), np.array(w, dtype=np.uint8)
 
 
+def split_offsets(z, k):
+    """Split <k>_addr/<k>_wr into per-iteration object arrays using <k>_off."""
+    if k + "_off" not in z.files:
+        raise ValueError("trace has offsets for one kernel but not for %s" % k)
+    addr, wr, off = z[k + "_addr"], z[k + "_wr"], np.asarray(z[k + "_off"], np.int64)
+    if (len(off) < 2 or off[0] != 0 or off[-1] != len(addr) or len(addr) != len(wr)
+            or np.any(np.diff(off) < 0)):
+        raise ValueError("%s_off is not a valid offset array for %d accesses" % (k, len(addr)))
+    n = len(off) - 1
+    a_obj, w_obj = np.empty(n, dtype=object), np.empty(n, dtype=object)
+    for i in range(n):
+        a_obj[i] = addr[off[i]:off[i + 1]]
+        w_obj[i] = wr[off[i]:off[i + 1]]
+    return a_obj, w_obj
+
+
 class Trace:
     """One static trace or a sequence of per-iteration K1/K2 traces.
 
@@ -217,7 +233,21 @@ class Trace:
 
     @staticmethod
     def load(path, do_dedupe=True):
+        """Load a trace file in any of the three supported layouts.
+
+        - static: k1_addr, k1_wr, k2_addr, k2_wr are plain arrays (one iteration);
+        - dynamic, object arrays: each element is one iteration's array;
+        - dynamic, offsets: plain arrays plus k1_off/k2_off, where iteration i is
+          [off[i], off[i+1]) (the layout used by the coloring and video traces).
+        Extra fields such as phase/phase_names are ignored.
+        """
         z = np.load(path, allow_pickle=True)
+        if "k1_off" in z.files or "k2_off" in z.files:
+            fields = [split_offsets(z, k) for k in ("k1", "k2")]
+            if len(fields[0][0]) != len(fields[1][0]):
+                raise ValueError("K1 and K2 offsets give different iteration counts (%d vs %d)"
+                                 % (len(fields[0][0]), len(fields[1][0])))
+            return Trace(fields[0][0], fields[0][1], fields[1][0], fields[1][1], do_dedupe)
         return Trace(z["k1_addr"], z["k1_wr"], z["k2_addr"], z["k2_wr"], do_dedupe)
 
     def footprint_bytes(self, line=128):
@@ -504,7 +534,7 @@ def _score_table(T1, T2, prof1, prof2, sizes, line_bytes, tag_bytes):
 
 
 def run_ours_v2(warm, trace, n_iter, mode="sw", order=SIZES, adapt_every=0, profile_iters=1,
-                switch_margin=0.0, profile_max=8, skip_warmup=1, info=None):
+                switch_margin=0.0, profile_max=8, skip_warmup=1, shadow_warm=1, info=None):
     """Improved adaptive policy. Two variants, both with a switch-cost threshold.
 
     mode="sw"  (same-window): every candidate size is evaluated on the SAME profiling
@@ -527,6 +557,9 @@ def run_ours_v2(warm, trace, n_iter, mode="sw", order=SIZES, adapt_every=0, prof
         sees, plus the real kernel-boundary switch traffic. Before the first decision the
         real cache first runs `skip_warmup` iterations with the incumbent, because
         iteration 0 replays the trace used to warm the caches and is not representative.
+        Each candidate's shadow copy then runs `shadow_warm` unscored iterations before its
+        scored window, so the score reflects the pair's own steady state, including the cost
+        K2's allocation imposes on the next iteration's K1.
 
     Switch-cost threshold (all modes): at a phase boundary the policy keeps the
     incumbent pair unless the estimated saving over the rest of the phase exceeds the
@@ -601,14 +634,25 @@ def run_ours_v2(warm, trace, n_iter, mode="sw", order=SIZES, adapt_every=0, prof
                 run_iter(it, *incumbent)
             w0 = phase_start + skip
             phase_base = s.clone()
-            limit = min(profile_max, phase_end - w0)
             min_accesses = int(P[PARAM_NAMES.index("l2_sets")] * P[PARAM_NAMES.index("l2_ways")])
             pairs_ = [(k1, k2) for k1 in sizes for k2 in sizes]
             shadows = {pq: phase_base.clone() for pq in pairs_}
             tot = {pq: 0 for pq in pairs_}
+            # Shadow warm-up: every candidate pair first runs `shadow_warm` unscored iterations in
+            # its own copy, so the scored iterations see the pair's own steady state, including
+            # what K2's allocation does to the next iteration's K1. The one-time transition from
+            # the incumbent also falls in the unscored part.
+            warm = min(shadow_warm, max(0, phase_end - w0 - 1))
+            for it in range(w0, w0 + warm):
+                kerns = trace.at(it)
+                for (k1, k2) in pairs_:
+                    run_kernel(shadows[(k1, k2)], k1, kerns[0])
+                    run_kernel(shadows[(k1, k2)], k2, kerns[1])
+            s0 = w0 + warm                                         # first scored iteration
+            limit = min(profile_max, phase_end - s0)
             n_prof, done = min(profile_iters, limit), 0
             while True:
-                for it in range(w0 + done, w0 + n_prof):
+                for it in range(s0 + done, s0 + n_prof):
                     kerns = trace.at(it)
                     for (k1, k2) in pairs_:
                         t = shadows[(k1, k2)]
@@ -616,17 +660,19 @@ def run_ours_v2(warm, trace, n_iter, mode="sw", order=SIZES, adapt_every=0, prof
                         d2 = run_kernel(t, k2, kerns[1])
                         sw1 = int(d1[IX["switch_data"]] + d1[IX["switch_tag"]])
                         sw2 = int(d2[IX["switch_data"]] + d2[IX["switch_tag"]])
-                        # the very first switch (incumbent -> k1) is the one-time transition,
-                        # handled by the threshold below; every later switch is steady cost
-                        tot[(k1, k2)] += dram_noswitch(d1) + dram_noswitch(d2) + sw2 + (sw1 if it > w0 else 0)
+                        # without a shadow warm-up the very first switch (incumbent -> k1) is the
+                        # one-time transition, handled by the threshold below; later switches are
+                        # steady cost
+                        first = (it == s0 and warm == 0)
+                        tot[(k1, k2)] += dram_noswitch(d1) + dram_noswitch(d2) + sw2 + (0 if first else sw1)
                 done = n_prof
-                seen = sum(len(trace.at(i)[0][0]) + len(trace.at(i)[1][0]) for i in range(w0, w0 + n_prof))
+                seen = sum(len(trace.at(i)[0][0]) + len(trace.at(i)[1][0]) for i in range(s0, s0 + n_prof))
                 if (len(set(tot.values())) > 1 and seen >= min_accesses) or n_prof >= limit:
                     break
                 n_prof += 1
-            for it in range(w0, w0 + n_prof):                       # real execution: incumbent
+            for it in range(w0, s0 + n_prof):                       # real execution: incumbent
                 run_iter(it, *incumbent)
-            next_it = w0 + n_prof
+            next_it = s0 + n_prof
             # table rows: (score, k1+k2, k1, k2, ...) as in _score_table
             table = sorted((tot[(k1, k2)] / n_prof, k1 + k2, k1, k2, 0, 0, 0, 0) for (k1, k2) in pairs_)
             best = (table[0][2], table[0][3])
@@ -711,11 +757,11 @@ def _task(t):
         return kind, (a, b), run_pair(warm, trace, a, b, n_iter, info=info), info["end_flush"]
     order = tuple(a)
     if kind == "ours2":
-        mode, profile_iters, margin, profile_max, skip_warmup = b
+        mode, profile_iters, margin, profile_max, skip_warmup, shadow_warm = b
         out, ks, picks, tables = run_ours_v2(warm, trace, n_iter, mode=mode, order=order,
                                              adapt_every=adapt_every, profile_iters=profile_iters,
                                              switch_margin=margin, profile_max=profile_max,
-                                             skip_warmup=skip_warmup, info=info)
+                                             skip_warmup=skip_warmup, shadow_warm=shadow_warm, info=info)
         return kind, (mode, order), (out, ks, picks, tables, info["decisions"]), info["end_flush"]
     out, ks, picks, tables = run_ours(warm, trace, n_iter, order=order, adapt_every=adapt_every, info=info)
     return kind, order, (out, ks, picks, tables), info["end_flush"]
@@ -765,6 +811,9 @@ def main():
                     help="adaptive variants to run: orig (original Ours), sw (same-window, per size), "
                          "pair (same-window, all (k1,k2) pairs, warm-up skipped), norm (sequential, "
                          "per-access normalised); comma separated")
+    ap.add_argument("--shadow-warm", type=int, default=1,
+                    help="pair variant: unscored iterations each candidate's shadow copy runs before its "
+                         "scored window")
     ap.add_argument("--skip-warmup", type=int, default=1,
                     help="pair variant: iterations run with the incumbent before the first profiling "
                          "window (iteration 0 replays the warm-up trace)")
@@ -817,7 +866,8 @@ def main():
         if mode in policies:
             for order in ([list(SIZES), list(SIZES)[::-1]] if a.reverse_check else [list(SIZES)]):
                 tasks.append((params, a.trace, not a.no_dedupe, "ours2", a.iters, order,
-                              (mode, a.profile_iters, a.switch_margin, a.profile_max, a.skip_warmup),
+                              (mode, a.profile_iters, a.switch_margin, a.profile_max, a.skip_warmup,
+                               a.shadow_warm),
                               a.adapt_every))
     if a.jobs > 1:
         with ProcessPoolExecutor(max_workers=a.jobs) as ex:
@@ -972,7 +1022,7 @@ def main():
                    "accounting_checks": "passed", "ours_picks": opicks,
                    "improved_picks": {k: {"picks": v[0], "decisions": v[1]} for k, v in v2_picks.items()},
                    "profile_iters": a.profile_iters, "profile_max": a.profile_max,
-                   "skip_warmup": a.skip_warmup,
+                   "skip_warmup": a.skip_warmup, "shadow_warm": a.shadow_warm,
                    "switch_margin": a.switch_margin, "policies": a.policies, "oracle_pick": orc,
                    "best_fixed": best_fixed_k, "select_window": sel_name, "rows": rows}, f, indent=1)
     try:

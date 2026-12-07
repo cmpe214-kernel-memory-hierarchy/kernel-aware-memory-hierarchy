@@ -64,7 +64,7 @@ code appears to keep them in registers and write them once, so the real trace ha
 | Flush-only control | 2* | 873.85 | +0.87% |
 | Ours-SWP | 4,2 | 865.62 | -0.08% |
 
-- Ours, Ours-SW and Ours-SWP all pick (4,2), the same as the oracle, in both forward and reverse order.
+- Ours-SWP picks (4,2), the same as the oracle, in both forward and reverse order.
 - The flush-only control shows no gain, so the small gain is not an L2 artifact.
 - Accounting checks passed on every kernel run and policy.
 

@@ -53,9 +53,8 @@ env -u LD_LIBRARY_PATH python3 simulator/ctcsim.py --trace workloads/bfs/bfs_nvb
 | Flush-only control | 0* | 472.30 | +0.04% |
 | Ours-SWP, one decision | 4,4 | 543.80 | +15.19% |
 | Ours-SWP, re-profiling every 8 levels | 4,4; 0,1; 0,2; 1,1; 1,1 | 487.44 | +3.25% |
-| Ours-SW, re-profiling every 8 levels | 4,4; 0,0; 0,0; 0,0; 0,0 | 474.74 | +0.56% |
 
-- Ours-SW and Ours-SWP give the same picks in forward and reverse order; the original policy does not.
+- Ours-SWP gives the same picks in forward and reverse order.
 - Accounting checks passed in both runs.
 
 ## What it shows

@@ -1,0 +1,177 @@
+{
+  "source": "sssp_nvbit.log",
+  "line_bytes": 128,
+  "k1_pattern": "sssp_relax_kernel",
+  "k2_pattern": "sssp_update_kernel",
+  "iterations": 12,
+  "launches": [
+    {
+      "grid_launch_id": 0,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 1,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 54742,
+      "cache_line_accesses": 54742
+    },
+    {
+      "grid_launch_id": 2,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 3,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 54792,
+      "cache_line_accesses": 54792
+    },
+    {
+      "grid_launch_id": 4,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 5,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 55030,
+      "cache_line_accesses": 55030
+    },
+    {
+      "grid_launch_id": 6,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 7,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 55668,
+      "cache_line_accesses": 55668
+    },
+    {
+      "grid_launch_id": 8,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 9,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 57158,
+      "cache_line_accesses": 57158
+    },
+    {
+      "grid_launch_id": 10,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 11,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 60610,
+      "cache_line_accesses": 60610
+    },
+    {
+      "grid_launch_id": 12,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 13,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 69256,
+      "cache_line_accesses": 69256
+    },
+    {
+      "grid_launch_id": 14,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 15,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 87944,
+      "cache_line_accesses": 87944
+    },
+    {
+      "grid_launch_id": 16,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 17,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 103012,
+      "cache_line_accesses": 103012
+    },
+    {
+      "grid_launch_id": 18,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 19,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 108698,
+      "cache_line_accesses": 108698
+    },
+    {
+      "grid_launch_id": 20,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 21,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 109436,
+      "cache_line_accesses": 109436
+    },
+    {
+      "grid_launch_id": 22,
+      "kernel": "sssp_relax_kernel(int const*, int const*, int const*, int const*, int*, int)",
+      "kind": "k1",
+      "warp_memory_records": 6335428,
+      "cache_line_accesses": 13097565
+    },
+    {
+      "grid_launch_id": 23,
+      "kernel": "sssp_update_kernel(int const*, int*, int*, int)",
+      "kind": "k2",
+      "warp_memory_records": 109468,
+      "cache_line_accesses": 109468
+    }
+  ]
+}

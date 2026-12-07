@@ -1,0 +1,289 @@
+{
+  "source": "atax_nvbit20.log",
+  "line_bytes": 128,
+  "k1_pattern": "atax_kernel1",
+  "k2_pattern": "atax_kernel2",
+  "iterations": 20,
+  "launches": [
+    {
+      "grid_launch_id": 0,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 1,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 2,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 3,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 4,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 5,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 6,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 7,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 8,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 9,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 10,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 11,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 12,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 13,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 14,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 15,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 16,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 17,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 18,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 19,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 20,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 21,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 22,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 23,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 24,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 25,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 26,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 27,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 28,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 29,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 30,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 31,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 32,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 33,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 34,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 35,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 36,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 37,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    },
+    {
+      "grid_launch_id": 38,
+      "kernel": "atax_kernel1(float const*, float const*, float*, int)",
+      "kind": "k1",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 4596865
+    },
+    {
+      "grid_launch_id": 39,
+      "kernel": "atax_kernel2(float const*, float*, float const*, int)",
+      "kind": "k2",
+      "warp_memory_records": 405665,
+      "cache_line_accesses": 405665
+    }
+  ]
+}

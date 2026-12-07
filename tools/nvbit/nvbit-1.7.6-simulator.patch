@@ -1,0 +1,69 @@
+diff --git a/tools/mem_trace/common.h b/tools/mem_trace/common.h
+--- a/tools/mem_trace/common.h
++++ b/tools/mem_trace/common.h
+@@ -40,5 +40,7 @@
+     int cta_id_z;
+     int warp_id;
+     int opcode_id;
++    uint32_t active_mask;
++    uint32_t is_write;
+     uint64_t addrs[32];
+ } mem_access_t;
+diff --git a/tools/mem_trace/inject_funcs.cu b/tools/mem_trace/inject_funcs.cu
+--- a/tools/mem_trace/inject_funcs.cu
++++ b/tools/mem_trace/inject_funcs.cu
+@@ -41,6 +41,7 @@
+ #include "common.h"
+ 
+ extern "C" __device__ __noinline__ void instrument_mem(int pred, int opcode_id,
++                                                       int is_write,
+                                                        uint64_t addr,
+                                                        uint64_t grid_launch_id,
+                                                        uint64_t pchannel_dev) {
+@@ -67,6 +68,8 @@
+     ma.cta_id_z = cta.z;
+     ma.warp_id = get_warpid();
+     ma.opcode_id = opcode_id;
++    ma.active_mask = active_mask;
++    ma.is_write = is_write;
+ 
+     /* first active lane pushes information on the channel */
+     if (first_laneid == laneid) {
+diff --git a/tools/mem_trace/mem_trace.cu b/tools/mem_trace/mem_trace.cu
+--- a/tools/mem_trace/mem_trace.cu
++++ b/tools/mem_trace/mem_trace.cu
+@@ -180,9 +180,13 @@
+         uint32_t cnt = 0;
+         /* iterate on all the static instructions in the function */
+         for (auto instr : instrs) {
++            InstrType::MemorySpace memory_space = instr->getMemorySpace();
++            bool simulator_memory =
++                memory_space == InstrType::MemorySpace::GLOBAL ||
++                memory_space == InstrType::MemorySpace::GENERIC ||
++                memory_space == InstrType::MemorySpace::GLOBAL_TO_SHARED;
+             if (cnt < instr_begin_interval || cnt >= instr_end_interval ||
+-                instr->getMemorySpace() == InstrType::MemorySpace::NONE ||
+-                instr->getMemorySpace() == InstrType::MemorySpace::CONSTANT) {
++                !simulator_memory) {
+                 cnt++;
+                 continue;
+             }
+@@ -212,6 +216,9 @@
+                     nvbit_add_call_arg_guard_pred_val(instr);
+                     /* opcode id */
+                     nvbit_add_call_arg_const_val32(instr, opcode_id);
++                    /* read/write classification */
++                    nvbit_add_call_arg_const_val32(
++                        instr, instr->isStore() ? 1 : 0);
+                     /* memory reference 64 bit address */
+                     nvbit_add_call_arg_mref_addr64(instr, mref_idx);
+                     /* add "space" for kernel function pointer that will be set
+@@ -488,6 +495,8 @@
+                    << ma->grid_launch_id << " - CTA " << ma->cta_id_x << ","
+                    << ma->cta_id_y << "," << ma->cta_id_z << " - warp "
+                    << ma->warp_id << " - " << id_to_opcode_map[ma->opcode_id]
++                   << " - RW " << (ma->is_write ? "W" : "R")
++                   << " - mask 0x" << std::hex << ma->active_mask << std::dec
+                    << " - ";
+ 
+                 for (int i = 0; i < 32; i++) {

@@ -1,0 +1,471 @@
+{
+  "source": "bfs_nvbit.log",
+  "line_bytes": 128,
+  "k1_pattern": "bfs_expand_kernel",
+  "k2_pattern": "bfs_update_kernel",
+  "iterations": 33,
+  "launches": [
+    {
+      "grid_launch_id": 0,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 19,
+      "cache_line_accesses": 19
+    },
+    {
+      "grid_launch_id": 1,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 4,
+      "cache_line_accesses": 7
+    },
+    {
+      "grid_launch_id": 2,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 87,
+      "cache_line_accesses": 137
+    },
+    {
+      "grid_launch_id": 3,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 8,
+      "cache_line_accesses": 36
+    },
+    {
+      "grid_launch_id": 4,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 199,
+      "cache_line_accesses": 841
+    },
+    {
+      "grid_launch_id": 5,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 28,
+      "cache_line_accesses": 209
+    },
+    {
+      "grid_launch_id": 6,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 673,
+      "cache_line_accesses": 2537
+    },
+    {
+      "grid_launch_id": 7,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 64,
+      "cache_line_accesses": 551
+    },
+    {
+      "grid_launch_id": 8,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 2298,
+      "cache_line_accesses": 10927
+    },
+    {
+      "grid_launch_id": 9,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 168,
+      "cache_line_accesses": 1430
+    },
+    {
+      "grid_launch_id": 10,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 4874,
+      "cache_line_accesses": 20169
+    },
+    {
+      "grid_launch_id": 11,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 384,
+      "cache_line_accesses": 3355
+    },
+    {
+      "grid_launch_id": 12,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 15583,
+      "cache_line_accesses": 58097
+    },
+    {
+      "grid_launch_id": 13,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 1112,
+      "cache_line_accesses": 9849
+    },
+    {
+      "grid_launch_id": 14,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 42205,
+      "cache_line_accesses": 168123
+    },
+    {
+      "grid_launch_id": 15,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 3628,
+      "cache_line_accesses": 32322
+    },
+    {
+      "grid_launch_id": 16,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 132699,
+      "cache_line_accesses": 546166
+    },
+    {
+      "grid_launch_id": 17,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 9952,
+      "cache_line_accesses": 88583
+    },
+    {
+      "grid_launch_id": 18,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 269518,
+      "cache_line_accesses": 1239083
+    },
+    {
+      "grid_launch_id": 19,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 18660,
+      "cache_line_accesses": 166408
+    },
+    {
+      "grid_launch_id": 20,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 443977,
+      "cache_line_accesses": 2135542
+    },
+    {
+      "grid_launch_id": 21,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 22796,
+      "cache_line_accesses": 203496
+    },
+    {
+      "grid_launch_id": 22,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 471886,
+      "cache_line_accesses": 2292583
+    },
+    {
+      "grid_launch_id": 23,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 18902,
+      "cache_line_accesses": 168785
+    },
+    {
+      "grid_launch_id": 24,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 348120,
+      "cache_line_accesses": 1679809
+    },
+    {
+      "grid_launch_id": 25,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 10362,
+      "cache_line_accesses": 92561
+    },
+    {
+      "grid_launch_id": 26,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 188601,
+      "cache_line_accesses": 845610
+    },
+    {
+      "grid_launch_id": 27,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 5052,
+      "cache_line_accesses": 44938
+    },
+    {
+      "grid_launch_id": 28,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 87956,
+      "cache_line_accesses": 388248
+    },
+    {
+      "grid_launch_id": 29,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 2412,
+      "cache_line_accesses": 21505
+    },
+    {
+      "grid_launch_id": 30,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 41402,
+      "cache_line_accesses": 182729
+    },
+    {
+      "grid_launch_id": 31,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 1156,
+      "cache_line_accesses": 10226
+    },
+    {
+      "grid_launch_id": 32,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 18774,
+      "cache_line_accesses": 80281
+    },
+    {
+      "grid_launch_id": 33,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 508,
+      "cache_line_accesses": 4497
+    },
+    {
+      "grid_launch_id": 34,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 8834,
+      "cache_line_accesses": 38220
+    },
+    {
+      "grid_launch_id": 35,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 232,
+      "cache_line_accesses": 2034
+    },
+    {
+      "grid_launch_id": 36,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 4112,
+      "cache_line_accesses": 17818
+    },
+    {
+      "grid_launch_id": 37,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 116,
+      "cache_line_accesses": 989
+    },
+    {
+      "grid_launch_id": 38,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 2139,
+      "cache_line_accesses": 8370
+    },
+    {
+      "grid_launch_id": 39,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 40,
+      "cache_line_accesses": 350
+    },
+    {
+      "grid_launch_id": 40,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 828,
+      "cache_line_accesses": 2936
+    },
+    {
+      "grid_launch_id": 41,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 32,
+      "cache_line_accesses": 266
+    },
+    {
+      "grid_launch_id": 42,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 455,
+      "cache_line_accesses": 2134
+    },
+    {
+      "grid_launch_id": 43,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 8,
+      "cache_line_accesses": 65
+    },
+    {
+      "grid_launch_id": 44,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 158,
+      "cache_line_accesses": 624
+    },
+    {
+      "grid_launch_id": 45,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 8,
+      "cache_line_accesses": 40
+    },
+    {
+      "grid_launch_id": 46,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 74,
+      "cache_line_accesses": 256
+    },
+    {
+      "grid_launch_id": 47,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 4,
+      "cache_line_accesses": 12
+    },
+    {
+      "grid_launch_id": 48,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 47,
+      "cache_line_accesses": 109
+    },
+    {
+      "grid_launch_id": 49,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 4,
+      "cache_line_accesses": 17
+    },
+    {
+      "grid_launch_id": 50,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 23,
+      "cache_line_accesses": 69
+    },
+    {
+      "grid_launch_id": 51,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 4,
+      "cache_line_accesses": 8
+    },
+    {
+      "grid_launch_id": 52,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 19,
+      "cache_line_accesses": 50
+    },
+    {
+      "grid_launch_id": 53,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 4,
+      "cache_line_accesses": 7
+    },
+    {
+      "grid_launch_id": 54,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 21,
+      "cache_line_accesses": 40
+    },
+    {
+      "grid_launch_id": 55,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 4,
+      "cache_line_accesses": 7
+    },
+    {
+      "grid_launch_id": 56,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 23,
+      "cache_line_accesses": 39
+    },
+    {
+      "grid_launch_id": 57,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 4,
+      "cache_line_accesses": 6
+    },
+    {
+      "grid_launch_id": 58,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 15,
+      "cache_line_accesses": 24
+    },
+    {
+      "grid_launch_id": 59,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 4,
+      "cache_line_accesses": 5
+    },
+    {
+      "grid_launch_id": 60,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 17,
+      "cache_line_accesses": 26
+    },
+    {
+      "grid_launch_id": 61,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 4,
+      "cache_line_accesses": 6
+    },
+    {
+      "grid_launch_id": 62,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 17,
+      "cache_line_accesses": 36
+    },
+    {
+      "grid_launch_id": 63,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 4,
+      "cache_line_accesses": 6
+    },
+    {
+      "grid_launch_id": 64,
+      "kernel": "bfs_expand_kernel(int const*, int, int const*, int const*, int const*, int*, int*)",
+      "kind": "k1",
+      "warp_memory_records": 17,
+      "cache_line_accesses": 27
+    },
+    {
+      "grid_launch_id": 65,
+      "kernel": "bfs_update_kernel(int const*, int, int*, int*, int*)",
+      "kind": "k2",
+      "warp_memory_records": 0,
+      "cache_line_accesses": 0
+    }
+  ]
+}

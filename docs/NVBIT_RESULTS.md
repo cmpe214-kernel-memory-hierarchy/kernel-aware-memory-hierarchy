@@ -1,8 +1,8 @@
 # Real-GPU (NVBit) results
 
 Five workloads have real-GPU traces captured with NVBit: SpMV, Jacobi, ATAX, BFS and SSSP. SpMV and Jacobi
-were first captured by Shri (RTX 5090) before Ours-SWP existed; this branch recaptures them on Colab (Tesla T4)
-with the same programs and inputs, so all five are run with the current policies. Each one has a `NVBIT_TRACE.md` in its workload folder with the capture steps and
+were first captured by Shri (RTX 5090) before Ours-SWP existed; they were recaptured on Colab (Tesla T4) with the
+same programs and inputs, so all five are run with the current policies. Each one has a `NVBIT_TRACE.md` in its workload folder with the capture steps and
 the full results table.
 
 ## Figures (all 10 workloads)
